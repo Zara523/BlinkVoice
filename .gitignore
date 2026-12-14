@@ -1,0 +1,60 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.history/
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IDE
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+
+# Android build files
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+/android/local.properties
+/android/key.properties
+*.jks
+*.keystore
+
+# Firebase local configuration
+/android/app/google-services.json
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+service-account*.json
+*-service-account*.json
+credentials*.json
+
+# Local project audit
+blinkvoice_source_audit.txt
+
+# Generated files
+app.*.symbols
+app.*.map.json
+.widget_preview/
