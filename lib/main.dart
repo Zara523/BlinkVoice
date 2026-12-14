@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'bv.dart';
@@ -158,70 +157,25 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ------------------------------------------------
-  // DASHBOARD ACTION CARD
+  // HELPERS
   // ------------------------------------------------
 
-  Widget _big(
-      IconData icon,
-      String label,
-      String subtitle,
-      Color color,
-      VoidCallback onTap,
-      ) {
-    return Material(
-      color: BV.card,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: color.withValues(alpha: 0.32),
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 57,
-                height: 57,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(
-                  icon,
-                  size: 31,
-                  color: color,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: BV.white,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: BV.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  String _name() {
+    final saved = AppSettings.I.userName.trim();
+    if (saved.isNotEmpty && saved != 'User') return saved;
+    return AuthService.instance.displayName;
+  }
+
+  String _langShort() {
+    final l = AppSettings.I.language;
+    return l.split('-').first.toUpperCase();
   }
 
   // ------------------------------------------------
@@ -229,6 +183,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // ------------------------------------------------
 
   Future<void> _logout() async {
+    final guest = AuthService.instance.isGuest.value;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -236,13 +192,15 @@ class _HomeScreenState extends State<HomeScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
         ),
-        title: const Text(
-          'Logout',
-          style: TextStyle(color: BV.white),
+        title: Text(
+          guest ? 'Leave guest mode' : 'Logout',
+          style: const TextStyle(color: BV.white),
         ),
-        content: const Text(
-          'Are you sure you want to logout from BlinkVoice?',
-          style: TextStyle(color: BV.muted),
+        content: Text(
+          guest
+              ? 'You will go back to the login screen. Your saved settings stay on this phone.'
+              : 'Are you sure you want to logout from BlinkVoice?',
+          style: const TextStyle(color: BV.muted),
         ),
         actions: [
           TextButton(
@@ -253,8 +211,9 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
               backgroundColor: BV.red,
+              minimumSize: const Size(110, 48),
             ),
-            child: const Text('LOGOUT'),
+            child: Text(guest ? 'LEAVE' : 'LOGOUT'),
           ),
         ],
       ),
@@ -266,61 +225,162 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ------------------------------------------------
-  // DASHBOARD HEADER
+  // PROFILE SHEET
   // ------------------------------------------------
 
-  Widget _header(User? user) {
-    final name = AuthService.instance.displayName;
+  void _profileSheet() {
+    final name = _name();
+    final email = AuthService.instance.currentUser?.email;
+    final guest = AuthService.instance.isGuest.value;
 
-    return Row(
-      children: [
-        Expanded(
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: BV.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'BlinkVoice',
-                style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w900,
-                  color: BV.white,
-                  letterSpacing: 0.2,
-                ),
-              ),
-              const SizedBox(height: 5),
-              const Text(
-                'SPEAK WITH YOUR EYES',
-                style: TextStyle(
-                  color: BV.cyan,
-                  fontSize: 9,
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.bold,
+              CircleAvatar(
+                radius: 34,
+                backgroundColor: BV.purple.withValues(alpha: 0.25),
+                child: Text(
+                  name.isEmpty ? '?' : name[0].toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: BV.white,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Welcome, $name',
+                name,
                 style: const TextStyle(
-                  fontSize: 15,
-                  color: BV.muted,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: BV.white,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                guest ? 'Guest account (offline)' : (email ?? 'Signed in'),
+                style: const TextStyle(color: BV.muted, fontSize: 14),
+              ),
+              const SizedBox(height: 18),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                minVerticalPadding: 14,
+                leading: const Icon(Icons.settings_rounded, color: BV.cyan),
+                title: const Text(
+                  'Settings',
+                  style: TextStyle(color: BV.white, fontSize: 16),
+                ),
+                trailing: const Icon(Icons.chevron_right, color: BV.muted),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _open(const SettingsScreen());
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                minVerticalPadding: 14,
+                leading: const Icon(Icons.logout_rounded, color: BV.red),
+                title: Text(
+                  guest ? 'Leave guest mode' : 'Logout',
+                  style: const TextStyle(color: BV.red, fontSize: 16),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _logout();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------
+  // HEADER
+  // ------------------------------------------------
+
+  Widget _header() {
+    return Row(
+      children: [
+        const BlinkLogoMark(size: 50),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _greeting(),
+                style: const TextStyle(color: BV.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _name(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: BV.white,
+                  letterSpacing: -0.3,
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: BV.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white12),
+        // Language chip (opens settings, where the language is changed)
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _open(const SettingsScreen()),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: BV.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.language_rounded, size: 18, color: BV.cyan),
+                const SizedBox(width: 6),
+                Text(
+                  _langShort(),
+                  style: const TextStyle(
+                    color: BV.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: IconButton(
-            tooltip: 'Logout',
-            onPressed: _logout,
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: BV.cyan,
-              size: 23,
+        ),
+        const SizedBox(width: 10),
+        InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: _profileSheet,
+          child: CircleAvatar(
+            radius: 22,
+            backgroundColor: BV.purple.withValues(alpha: 0.25),
+            child: Text(
+              _name().isEmpty ? '?' : _name()[0].toUpperCase(),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: BV.white,
+                fontSize: 17,
+              ),
             ),
           ),
         ),
@@ -329,18 +389,38 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ------------------------------------------------
-  // CAMERA STATUS CARD
+  // EYE DETECTION STATUS CARD
   // ------------------------------------------------
 
-  Widget _cameraCard(EyeService e) {
+  Widget _statusCard(EyeService e) {
+    final Color c;
+    final String title;
+    final String sub;
+
+    if (e.error.isNotEmpty) {
+      c = BV.red;
+      title = 'Camera unavailable';
+      sub = e.error;
+    } else if (!e.ready) {
+      c = BV.amber;
+      title = 'Starting camera...';
+      sub = 'Please wait a moment.';
+    } else if (!e.faceFound) {
+      c = BV.amber;
+      title = 'Looking for your face';
+      sub = 'Keep the phone 30-50 cm from your face.';
+    } else {
+      c = BV.green;
+      title = 'Eye detection active';
+      sub = 'Face detected. Ready for blink input.';
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: BV.card,
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(
-          color: BV.purple.withValues(alpha: 0.35),
-        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: c.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
@@ -359,37 +439,306 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'EYE DETECTION',
-                  style: TextStyle(
-                    color: BV.cyan,
-                    fontSize: 10,
-                    letterSpacing: 1.5,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          color: c,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 9),
                 const EyeStatus(),
-                const SizedBox(height: 7),
+                const SizedBox(height: 8),
                 Text(
-                  e.error.isNotEmpty
-                      ? e.error
-                      : 'Keep phone 30-50 cm from your face.',
-                  style: const TextStyle(
-                    color: BV.muted,
-                    fontSize: 11,
-                  ),
+                  sub,
+                  style: const TextStyle(color: BV.muted, fontSize: 12, height: 1.4),
                 ),
                 if (e.error.isNotEmpty)
                   TextButton(
                     onPressed: () => EyeService.I.init(),
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 40),
                     ),
                     child: const Text('Retry camera'),
                   ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------
+  // START COMMUNICATION BUTTON
+  // ------------------------------------------------
+
+  Widget _startButton() {
+    return SizedBox(
+      height: 78,
+      child: FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: BV.purple,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+        ),
+        onPressed: () => _open(const KeyboardScreen()),
+        icon: const Icon(Icons.visibility_rounded, size: 30),
+        label: const Text(
+          'START COMMUNICATION',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------
+  // QUICK ACCESS TILE
+  // ------------------------------------------------
+
+  Widget _tile(IconData icon, String label, Color color, VoidCallback onTap) {
+    return Expanded(
+      child: Material(
+        color: BV.card,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            height: 112,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: color.withValues(alpha: 0.38)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Icon(icon, size: 27, color: color),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: BV.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------
+  // CALIBRATION CARD
+  // ------------------------------------------------
+
+  Widget _calibrationCard(AppSettings s) {
+    final done = s.calibrated;
+    final color = done ? BV.green : BV.amber;
+
+    return Material(
+      color: BV.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => _open(const CalibrationScreen()),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: color.withValues(alpha: 0.45)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(
+                  done ? Icons.check_circle_rounded : Icons.tune_rounded,
+                  color: color,
+                  size: 27,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      done ? 'Eye calibration complete' : 'Calibrate your eyes',
+                      style: const TextStyle(
+                        color: BV.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      done
+                          ? 'Tap to recalibrate anytime.'
+                          : 'Recommended for accurate blink detection.',
+                      style: const TextStyle(color: BV.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: BV.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------
+  // GUEST BANNER
+  // ------------------------------------------------
+
+  Widget _guestBanner() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AuthService.instance.isGuest,
+      builder: (_, guest, __) {
+        if (!guest) return const SizedBox.shrink();
+        return Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: BV.cyan.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: BV.cyan.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.cloud_off_rounded, color: BV.cyan, size: 22),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Guest mode: everything is saved on this phone only.',
+                  style: TextStyle(color: BV.white, fontSize: 12.5, height: 1.4),
+                ),
+              ),
+              TextButton(
+                onPressed: () => AuthService.instance.signOut(),
+                style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
+                child: const Text('Log in'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ------------------------------------------------
+  // SECTION LABEL
+  // ------------------------------------------------
+
+  Widget _label(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: BV.muted,
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.8,
+      ),
+    );
+  }
+
+  // ------------------------------------------------
+  // BOTTOM NAVIGATION
+  // ------------------------------------------------
+
+  Widget _bottomBar() {
+    return NavigationBarTheme(
+      data: NavigationBarThemeData(
+        backgroundColor: BV.surface,
+        indicatorColor: BV.purple.withValues(alpha: 0.28),
+        height: 74,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final on = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+            color: on ? BV.white : BV.muted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final on = states.contains(WidgetState.selected);
+          return IconThemeData(size: 26, color: on ? BV.cyan : BV.muted);
+        }),
+      ),
+      child: NavigationBar(
+        selectedIndex: 0,
+        onDestinationSelected: (i) {
+          switch (i) {
+            case 1:
+              _open(const KeyboardScreen());
+              break;
+            case 2:
+              _open(const PhrasesScreen());
+              break;
+            case 3:
+              _open(const SettingsScreen());
+              break;
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.keyboard_alt_outlined),
+            selectedIcon: Icon(Icons.keyboard_alt_rounded),
+            label: 'Communicate',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_bubble_outline_rounded),
+            selectedIcon: Icon(Icons.chat_bubble_rounded),
+            label: 'Phrases',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings_rounded),
+            label: 'Settings',
           ),
         ],
       ),
@@ -403,6 +752,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: _bottomBar(),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([
@@ -412,161 +762,48 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, _) {
             final s = AppSettings.I;
             final e = EyeService.I;
-            final user = AuthService.instance.currentUser;
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(18, 15, 18, 25),
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
               children: [
-                _header(user),
-
-                const SizedBox(height: 23),
-
-                // Camera status
-                _cameraCard(e),
-
-                // Calibration reminder
-                if (!s.calibrated)
-                  Container(
-                    margin: const EdgeInsets.only(top: 14),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: BV.amber.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(
-                        color: BV.amber.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          color: BV.amber,
-                          size: 25,
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Your eyes are not calibrated yet. Complete calibration for better blink detection.',
-                            style: TextStyle(
-                              color: BV.amber,
-                              fontSize: 12,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                const SizedBox(height: 25),
-
-                const Text(
-                  'COMMUNICATION TOOLS',
-                  style: TextStyle(
-                    color: BV.muted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.8,
-                  ),
-                ),
-
-                const SizedBox(height: 13),
-
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 13,
-                  crossAxisSpacing: 13,
-                  childAspectRatio: 1.08,
+                _header(),
+                const SizedBox(height: 20),
+                _guestBanner(),
+                _statusCard(e),
+                const SizedBox(height: 16),
+                _startButton(),
+                const SizedBox(height: 24),
+                _label('QUICK ACCESS'),
+                const SizedBox(height: 12),
+                Row(
                   children: [
-                    _big(
+                    _tile(
                       Icons.keyboard_alt_rounded,
-                      'TYPE',
-                      'Eye-controlled keyboard',
+                      'Type',
                       BV.cyan,
                           () => _open(const KeyboardScreen()),
                     ),
-                    _big(
+                    const SizedBox(width: 12),
+                    _tile(
                       Icons.chat_bubble_outline_rounded,
-                      'QUICK PHRASES',
-                      'Speak common messages',
+                      'Phrases',
                       BV.green,
                           () => _open(const PhrasesScreen()),
                     ),
-                    _big(
-                      Icons.visibility_rounded,
-                      'CALIBRATE',
-                      'Personalize eye detection',
-                      BV.amber,
-                          () => _open(const CalibrationScreen()),
-                    ),
-                    _big(
-                      Icons.settings_rounded,
-                      'SETTINGS',
-                      'Caregiver controls',
-                      BV.purple,
-                          () => _open(const SettingsScreen()),
+                    const SizedBox(width: 12),
+                    _tile(
+                      Icons.warning_amber_rounded,
+                      'Emergency',
+                      BV.red,
+                          () => _open(const EmergencyScreen()),
                     ),
                   ],
                 ),
-
-                const SizedBox(height: 23),
-
-                // Emergency section
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF9C2945),
-                        Color(0xFF601B35),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: BV.red.withValues(alpha: 0.17),
-                        blurRadius: 20,
-                        offset: const Offset(0, 7),
-                      ),
-                    ],
-                  ),
-                  child: SizedBox(
-                    height: 79,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                      ),
-                      onPressed: () => _open(const EmergencyScreen()),
-                      icon: const Icon(
-                        Icons.warning_amber_rounded,
-                        size: 32,
-                      ),
-                      label: const Text(
-                        'EMERGENCY',
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 18),
-
-                // Debug information
+                const SizedBox(height: 14),
+                _calibrationCard(s),
+                const SizedBox(height: 22),
                 const DebugOverlay(),
-
-                const SizedBox(height: 15),
-
-                // Blink guide
+                const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
@@ -579,11 +816,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.lightbulb_outline_rounded,
-                            color: BV.cyan,
-                            size: 19,
-                          ),
+                          Icon(Icons.lightbulb_outline_rounded,
+                              color: BV.cyan, size: 19),
                           SizedBox(width: 8),
                           Text(
                             'BLINK GUIDE',
@@ -604,23 +838,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           color: BV.muted,
                           height: 1.9,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
                 const Center(
                   child: Text(
-                    'BLINKVOICE  •  ACCESSIBILITY THROUGH TECHNOLOGY',
-                    textAlign: TextAlign.center,
+                    'Your Eyes. Your Voice.',
                     style: TextStyle(
                       color: Colors.white30,
-                      fontSize: 9,
-                      letterSpacing: 0.8,
+                      fontSize: 11,
+                      letterSpacing: 1,
                     ),
                   ),
                 ),
