@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'auth_service.dart';
 import 'auth_ui.dart';
+import 'bv.dart';
 import 'core.dart';
 import 'extras.dart';
 import 'typing.dart';
@@ -19,7 +20,7 @@ import 'typing.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Offline-first: the app must still open (guest mode) even if Firebase fails.
+  // Offline-first: Firebase failure must not block guest mode.
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -48,18 +49,21 @@ class BlinkVoiceApp extends StatelessWidget {
     return MaterialApp(
       title: 'BlinkVoice',
       debugShowCheckedModeBanner: false,
+
+      // Professional light mint and teal theme.
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         scaffoldBackgroundColor: BV.background,
-        colorScheme: const ColorScheme.dark(
-          primary: BV.purple,
-          secondary: BV.cyan,
-          surface: BV.surface,
-          error: BV.red,
+        colorScheme: const ColorScheme.light(
+          primary: BV.teal,
           onPrimary: Colors.white,
-          onSecondary: Colors.black,
+          secondary: BV.cyan,
+          onSecondary: Colors.white,
+          surface: BV.card,
           onSurface: BV.white,
+          error: BV.red,
+          onError: Colors.white,
         ),
         appBarTheme: const AppBarTheme(
           backgroundColor: BV.background,
@@ -72,19 +76,45 @@ class BlinkVoiceApp extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
+        cardTheme: CardThemeData(
+          color: BV.card,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: BV.border),
+          ),
+        ),
         snackBarTheme: SnackBarThemeData(
-          backgroundColor: BV.card,
-          contentTextStyle: const TextStyle(color: BV.white),
+          backgroundColor: BV.white,
+          contentTextStyle: const TextStyle(color: Colors.white),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: BV.surface,
+          hintStyle: const TextStyle(color: BV.muted),
+          labelStyle: const TextStyle(color: BV.muted),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: BV.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: BV.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: BV.teal, width: 1.8),
+          ),
+        ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            backgroundColor: BV.purple,
+            backgroundColor: BV.teal,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: BV.purpleDark,
+            disabledBackgroundColor: BV.muted,
             minimumSize: const Size.fromHeight(54),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -92,17 +122,29 @@ class BlinkVoiceApp extends StatelessWidget {
             textStyle: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: BV.teal,
+            side: const BorderSide(color: BV.border),
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
-            foregroundColor: BV.cyan,
+            foregroundColor: BV.teal,
           ),
         ),
-        dividerColor: Colors.white12,
+        dividerColor: BV.border,
+        iconTheme: const IconThemeData(color: BV.teal),
       ),
+
       home: const SplashScreen(
         next: AuthGate(home: HomeScreen()),
       ),
@@ -149,16 +191,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _active = true;
   }
 
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
-  }
-
-  // ------------------------------------------------
-  // HELPERS
-  // ------------------------------------------------
-
   String _greeting() {
     final h = DateTime.now().hour;
     if (h < 12) return 'Good morning';
@@ -173,8 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _langShort() {
-    final l = AppSettings.I.language;
-    return l.split('-').first.toUpperCase();
+    return AppSettings.I.language.split('-').first.toUpperCase();
   }
 
   // ------------------------------------------------
@@ -246,13 +277,13 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               CircleAvatar(
                 radius: 34,
-                backgroundColor: BV.purple.withValues(alpha: 0.25),
+                backgroundColor: BV.mint,
                 child: Text(
                   name.isEmpty ? '?' : name[0].toUpperCase(),
                   style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
-                    color: BV.white,
+                    color: BV.teal,
                   ),
                 ),
               ),
@@ -274,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 minVerticalPadding: 14,
-                leading: const Icon(Icons.settings_rounded, color: BV.cyan),
+                leading: const Icon(Icons.settings_rounded, color: BV.teal),
                 title: const Text(
                   'Settings',
                   style: TextStyle(color: BV.white, fontSize: 16),
@@ -337,7 +368,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        // Language chip (opens settings, where the language is changed)
         InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () => _open(const SettingsScreen()),
@@ -347,12 +377,12 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: BV.card,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: BV.border),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.language_rounded, size: 18, color: BV.cyan),
+                const Icon(Icons.language_rounded, size: 18, color: BV.teal),
                 const SizedBox(width: 6),
                 Text(
                   _langShort(),
@@ -372,12 +402,12 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: _profileSheet,
           child: CircleAvatar(
             radius: 22,
-            backgroundColor: BV.purple.withValues(alpha: 0.25),
+            backgroundColor: BV.mint,
             child: Text(
               _name().isEmpty ? '?' : _name()[0].toUpperCase(),
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
-                color: BV.white,
+                color: BV.teal,
                 fontSize: 17,
               ),
             ),
@@ -443,7 +473,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     Container(
                       width: 9,
                       height: 9,
-                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -463,7 +496,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 8),
                 Text(
                   sub,
-                  style: const TextStyle(color: BV.muted, fontSize: 12, height: 1.4),
+                  style: const TextStyle(
+                    color: BV.muted,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
                 ),
                 if (e.error.isNotEmpty)
                   TextButton(
@@ -491,7 +528,7 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 78,
       child: FilledButton.icon(
         style: FilledButton.styleFrom(
-          backgroundColor: BV.purple,
+          backgroundColor: BV.teal,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
@@ -634,27 +671,34 @@ class _HomeScreenState extends State<HomeScreen> {
       valueListenable: AuthService.instance.isGuest,
       builder: (_, guest, __) {
         if (!guest) return const SizedBox.shrink();
+
         return Container(
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
           decoration: BoxDecoration(
-            color: BV.cyan.withValues(alpha: 0.08),
+            color: BV.mint,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: BV.cyan.withValues(alpha: 0.3)),
+            border: Border.all(color: BV.border),
           ),
           child: Row(
             children: [
-              const Icon(Icons.cloud_off_rounded, color: BV.cyan, size: 22),
+              const Icon(Icons.cloud_off_rounded, color: BV.teal, size: 22),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
                   'Guest mode: everything is saved on this phone only.',
-                  style: TextStyle(color: BV.white, fontSize: 12.5, height: 1.4),
+                  style: TextStyle(
+                    color: BV.white,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: () => AuthService.instance.signOut(),
-                style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(64, 44),
+                ),
                 child: const Text('Log in'),
               ),
             ],
@@ -688,19 +732,22 @@ class _HomeScreenState extends State<HomeScreen> {
     return NavigationBarTheme(
       data: NavigationBarThemeData(
         backgroundColor: BV.surface,
-        indicatorColor: BV.purple.withValues(alpha: 0.28),
+        indicatorColor: BV.mint,
         height: 74,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final on = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 12,
             fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-            color: on ? BV.white : BV.muted,
+            color: on ? BV.teal : BV.muted,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final on = states.contains(WidgetState.selected);
-          return IconThemeData(size: 26, color: on ? BV.cyan : BV.muted);
+          return IconThemeData(
+            size: 26,
+            color: on ? BV.teal : BV.muted,
+          );
         }),
       ),
       child: NavigationBar(
@@ -744,9 +791,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ------------------------------------------------
+  // --------------------------------------------------
   // MAIN DASHBOARD
-  // ------------------------------------------------
+  // --------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -808,20 +855,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: BV.surface,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white12),
+                    border: Border.all(color: BV.border),
                   ),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.lightbulb_outline_rounded,
-                              color: BV.cyan, size: 19),
+                          Icon(
+                            Icons.lightbulb_outline_rounded,
+                            color: BV.teal,
+                            size: 19,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'BLINK GUIDE',
                             style: TextStyle(
-                              color: BV.cyan,
+                              color: BV.teal,
                               fontWeight: FontWeight.bold,
                               fontSize: 11,
                               letterSpacing: 1.2,
@@ -848,7 +898,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Text(
                     'Your Eyes. Your Voice.',
                     style: TextStyle(
-                      color: Colors.white30,
+                      color: BV.muted,
                       fontSize: 11,
                       letterSpacing: 1,
                     ),
@@ -860,5 +910,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
   }
 }
