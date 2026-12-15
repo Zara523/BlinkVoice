@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
-import 'bv.dart';
 import 'auth_service.dart';
 import 'auth_ui.dart';
 import 'core.dart';
