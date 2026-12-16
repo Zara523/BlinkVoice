@@ -27,7 +27,7 @@ const _controls = [
 ];
 
 // --------------------------------------------------------------
-// KEYBOARD SCREEN
+// BLINK KEYBOARD SCREEN
 // --------------------------------------------------------------
 
 class KeyboardScreen extends StatefulWidget {
@@ -45,30 +45,24 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   int itemIdx = 0;
   int cycles = 0;
 
-  bool _hasSug = false;
   bool _active = true;
 
   Timer? _timer;
   StreamSubscription<BlinkEvent>? _sub;
 
-  List<List<String>> _rows() {
-    final suggestions = Predictor.suggest(text);
+  List<String> get _suggestions => Predictor.suggest(text);
 
-    _hasSug = suggestions.isNotEmpty;
-
-    return [
-      if (suggestions.isNotEmpty) suggestions,
-      ..._letters,
-      _controls,
-    ];
-  }
+  List<List<String>> get _rows => [
+    if (_suggestions.isNotEmpty) _suggestions,
+    ..._letters,
+    _controls,
+  ];
 
   @override
   void initState() {
     super.initState();
 
     _sub = EyeService.I.events.listen(_onEvent);
-
     _restart();
   }
 
@@ -76,9 +70,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   void dispose() {
     _timer?.cancel();
     _sub?.cancel();
-
     Tts.stop();
-
     super.dispose();
   }
 
@@ -94,11 +86,11 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   void _tick() {
     if (!mounted || !_active) return;
 
+    final rows = _rows;
+
+    if (rows.isEmpty) return;
+
     setState(() {
-      final rows = _rows();
-
-      if (rows.isEmpty) return;
-
       rowIdx = rowIdx.clamp(0, rows.length - 1);
 
       if (level == 0) {
@@ -120,7 +112,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   }
 
   void _onEvent(BlinkEvent event) {
-    if (!_active || !mounted) return;
+    if (!mounted || !_active) return;
 
     switch (event) {
       case BlinkEvent.select:
@@ -134,10 +126,9 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
             cycles = 0;
             itemIdx = 0;
           });
-
           _restart();
         } else {
-          setState(_del);
+          setState(_delete);
         }
         break;
 
@@ -159,15 +150,13 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     if (!mounted) return;
 
     _active = true;
-
     _restart();
   }
 
   void _select() {
     if (!mounted) return;
 
-    final rows = _rows();
-
+    final rows = _rows;
     if (rows.isEmpty) return;
 
     if (level == 0) {
@@ -182,7 +171,8 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       itemIdx = itemIdx.clamp(0, rows[rowIdx].length - 1);
 
       final selected = rows[rowIdx][itemIdx];
-      final isSuggestion = _hasSug && rowIdx == 0;
+      final isSuggestion =
+          _suggestions.isNotEmpty && rowIdx == 0;
 
       setState(() {
         level = 0;
@@ -198,12 +188,15 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   }
 
   void _tapItem(int row, int item) {
-    final rows = _rows();
+    final rows = _rows;
 
-    if (row >= rows.length || item >= rows[row].length) return;
+    if (row >= rows.length || item >= rows[row].length) {
+      return;
+    }
 
     final selected = rows[row][item];
-    final isSuggestion = _hasSug && row == 0;
+    final isSuggestion =
+        _suggestions.isNotEmpty && row == 0;
 
     setState(() {
       level = 0;
@@ -213,11 +206,10 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     });
 
     _activate(selected, isSuggestion);
-
     _restart();
   }
 
-  void _del() {
+  void _delete() {
     if (text.isNotEmpty) {
       text = text.substring(0, text.length - 1);
     }
@@ -230,25 +222,20 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       setState(() {
         text = '${text.substring(0, idx + 1)}$label ';
       });
-
       return;
     }
 
     switch (label) {
       case 'SPACE':
-        setState(() {
-          text += ' ';
-        });
+        setState(() => text += ' ');
         break;
 
       case 'DEL':
-        setState(_del);
+        setState(_delete);
         break;
 
       case 'CLEAR':
-        setState(() {
-          text = '';
-        });
+        setState(() => text = '');
         break;
 
       case 'SPEAK':
@@ -260,9 +247,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
         break;
 
       default:
-        setState(() {
-          text += label.toLowerCase();
-        });
+        setState(() => text += label.toLowerCase());
         break;
     }
   }
@@ -276,9 +261,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
 
     if (error != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-        ),
+        SnackBar(content: Text(error)),
       );
     }
   }
@@ -287,22 +270,29 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   // KEYBOARD ROW
   // ------------------------------------------------------------
 
-  Widget _row(int i, List<String> items, bool isSuggestion) {
-    final rowActive = i == rowIdx;
+  Widget _keyboardRow(
+      int index,
+      List<String> items,
+      bool isSuggestion,
+      ) {
+    final rowActive = index == rowIdx;
     final rowHighlight = rowActive && level == 0;
 
-    final highlightColor = isSuggestion ? C.accent : C.accent;
-
     return Expanded(
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
         margin: const EdgeInsets.symmetric(vertical: 3),
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: rowHighlight ? highlightColor : C.card,
-          borderRadius: BorderRadius.circular(16),
+          color: rowHighlight
+              ? const Color(0xFFD8F0E9)
+              : C.card,
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: rowActive ? highlightColor : Colors.transparent,
-            width: 2,
+            color: rowActive
+                ? C.accent
+                : const Color(0xFFDCEAE5),
+            width: rowActive ? 2.2 : 1,
           ),
         ),
         child: Row(
@@ -310,7 +300,8 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
             for (int j = 0; j < items.length; j++)
               Expanded(
                 child: GestureDetector(
-                  onTap: () => _tapItem(i, j),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _tapItem(index, j),
                   child: Builder(
                     builder: (context) {
                       final itemHighlight =
@@ -319,35 +310,39 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                       final highlighted =
                           rowHighlight || itemHighlight;
 
-                      final big = items[j].length <= 2;
+                      final isControl =
+                      _controls.contains(items[j]);
 
-                      return Container(
-                        margin: const EdgeInsets.all(2),
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        margin: const EdgeInsets.all(3),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: itemHighlight
-                              ? highlightColor
+                              ? C.accent
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(11),
                           border: itemHighlight
-                              ? Border.all(
-                            color: Colors.white70,
-                            width: 1,
-                          )
+                              ? Border.all(color: C.accent)
                               : null,
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 8,
+                            ),
                             child: Text(
                               items[j],
                               style: TextStyle(
-                                fontSize: big ? 32 : 19,
+                                fontSize: isControl ? 11 : 23,
                                 fontWeight: FontWeight.bold,
                                 color: highlighted
-                                    ? Colors.black
-                                    : Colors.white,
+                                    ? Colors.white
+                                    : isSuggestion
+                                    ? C.accent
+                                    : C.text,
                               ),
                             ),
                           ),
@@ -364,34 +359,94 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   }
 
   // ------------------------------------------------------------
-  // KEYBOARD UI
+  // KEYBOARD SCREEN UI
   // ------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-    final rows = _rows();
+    final rows = _rows;
 
     return Scaffold(
+      backgroundColor: C.bg,
       body: SafeArea(
         child: Column(
           children: [
+            // Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+              padding: const EdgeInsets.fromLTRB(8, 5, 14, 5),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    color: C.text,
                   ),
-
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Blink Keyboard',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: C.text,
+                          ),
+                        ),
+                        Text(
+                          'Communicate with your eyes',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: C.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const EyeStatus(),
+                ],
+              ),
+            ),
 
-                  const Spacer(),
+            const DebugOverlay(),
 
+            // Scanning status
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 5, 12, 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 12,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2F4EF),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.visibility_rounded,
+                    color: C.accent,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      level == 0
+                          ? 'Blink to select a row'
+                          : 'Blink to select a letter',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: C.text,
+                      ),
+                    ),
+                  ),
                   Text(
-                    level == 0 ? 'SELECT ROW' : 'SELECT LETTER',
-                    style: const TextStyle(
-                      color: Colors.white60,
+                    level == 0 ? 'ROW SCAN' : 'LETTER SCAN',
+                    style: TextStyle(
+                      color: C.accent,
+                      fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -399,51 +454,82 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
               ),
             ),
 
-            const DebugOverlay(),
-
+            // Message preview
             Container(
               width: double.infinity,
-              height: 110,
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(12),
+              constraints: const BoxConstraints(minHeight: 105),
+              margin: const EdgeInsets.fromLTRB(12, 2, 12, 9),
+              padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: const Color(0xFF080B14),
-                borderRadius: BorderRadius.circular(20),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(17),
                 border: Border.all(
-                  color: C.accent,
-                  width: 2,
+                  color: const Color(0xFFDCEAE5),
                 ),
               ),
-              child: Text(
-                text.isEmpty ? 'Type with blinks...' : '$text|',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 28,
-                  color: text.isEmpty
-                      ? Colors.white30
-                      : Colors.white,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.edit_note_rounded,
+                        size: 20,
+                        color: C.accent,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        'YOUR MESSAGE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.bold,
+                          color: C.muted,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${text.length} characters',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: C.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    text.isEmpty ? 'Start typing with blinks...' : '$text |',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 21,
+                      color: text.isEmpty ? C.muted : C.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
 
+            // Keyboard
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 9),
                 child: Column(
                   children: [
                     for (int i = 0; i < rows.length; i++)
-                      _row(
+                      _keyboardRow(
                         i,
                         rows[i],
-                        _hasSug && i == 0,
+                        _suggestions.isNotEmpty && i == 0,
                       ),
                   ],
                 ),
               ),
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
           ],
         ),
       ),
@@ -452,7 +538,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
 }
 
 // --------------------------------------------------------------
-// QUICK PHRASES
+// QUICK PHRASES SCREEN
 // --------------------------------------------------------------
 
 class PhrasesScreen extends StatefulWidget {
@@ -468,7 +554,6 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
   bool _active = true;
 
   Timer? _timer;
-
   StreamSubscription<BlinkEvent>? _sub;
 
   final ScrollController _sc = ScrollController();
@@ -483,7 +568,6 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
     super.initState();
 
     _sub = EyeService.I.events.listen(_onEvent);
-
     _restart();
   }
 
@@ -492,9 +576,7 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
     _timer?.cancel();
     _sub?.cancel();
     _sc.dispose();
-
     Tts.stop();
-
     super.dispose();
   }
 
@@ -511,7 +593,6 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
     if (!mounted || !_active) return;
 
     final list = items;
-
     if (list.isEmpty) return;
 
     setState(() {
@@ -524,7 +605,7 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
   void _scrollToIdx() {
     if (!_sc.hasClients) return;
 
-    final target = (idx * 96.0 - 120).clamp(
+    final target = (idx * 88.0 - 100).clamp(
       0.0,
       _sc.position.maxScrollExtent,
     );
@@ -550,15 +631,13 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
 
     if (error != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-        ),
+        SnackBar(content: Text(error)),
       );
     }
   }
 
   void _onEvent(BlinkEvent event) {
-    if (!_active || !mounted) return;
+    if (!mounted || !_active) return;
 
     switch (event) {
       case BlinkEvent.select:
@@ -590,7 +669,6 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
     if (!mounted) return;
 
     _active = true;
-
     _restart();
   }
 
@@ -603,28 +681,29 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
     final list = items;
 
     return Scaffold(
+      backgroundColor: C.bg,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+              padding: const EdgeInsets.fromLTRB(8, 5, 14, 5),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    color: C.text,
                   ),
-
-                  const Text(
-                    'Quick Phrases',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      'Quick Phrases',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: C.text,
+                      ),
                     ),
                   ),
-
-                  const Spacer(),
-
                   const EyeStatus(),
                 ],
               ),
@@ -632,46 +711,106 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
 
             const DebugOverlay(),
 
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2F4EF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.record_voice_over_rounded,
+                      color: C.accent,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Blink or tap a phrase to speak instantly.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: C.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             Expanded(
               child: ListView.builder(
                 controller: _sc,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 itemCount: list.length,
-                itemExtent: 96,
+                itemExtent: 82,
                 itemBuilder: (context, i) {
                   final highlighted = i == idx;
+                  final isBack = i == list.length - 1;
 
                   return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      setState(() {
-                        idx = i;
-                      });
-
+                      setState(() => idx = i);
                       _speakAt(i);
                     },
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      alignment: Alignment.center,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      margin: const EdgeInsets.symmetric(vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
                       decoration: BoxDecoration(
-                        color: highlighted ? C.accent : C.card,
-                        borderRadius: BorderRadius.circular(20),
+                        color: highlighted
+                            ? C.accent
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: highlighted
                               ? C.accent
-                              : Colors.white12,
-                          width: 2,
+                              : const Color(0xFFDCEAE5),
+                          width: highlighted ? 2 : 1,
                         ),
                       ),
-                      child: Text(
-                        list[i],
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.bold,
-                          color: highlighted
-                              ? Colors.black
-                              : Colors.white,
-                        ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isBack
+                                ? Icons.arrow_back_rounded
+                                : Icons.chat_bubble_outline_rounded,
+                            size: 21,
+                            color: highlighted
+                                ? Colors.white
+                                : C.accent,
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Text(
+                              list[i],
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: highlighted
+                                    ? Colors.white
+                                    : C.text,
+                              ),
+                            ),
+                          ),
+                          if (!isBack)
+                            Icon(
+                              Icons.volume_up_rounded,
+                              size: 21,
+                              color: highlighted
+                                  ? Colors.white
+                                  : C.muted,
+                            ),
+                        ],
                       ),
                     ),
                   );

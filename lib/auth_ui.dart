@@ -8,10 +8,6 @@ import 'package:flutter/material.dart';
 import 'auth_service.dart';
 import 'bv.dart';
 
-// ==================================================
-// BLINKVOICE AUTH UI - LIGHT MINT / TEAL DESIGN
-// ==================================================
-
 const Color _bg = Color(0xFFF6FAF8);
 const Color _mint = Color(0xFFE5F4EF);
 const Color _teal = Color(0xFF087F73);
@@ -28,8 +24,11 @@ const double _buttonHeight = 56;
 // SHARED HELPERS
 // ==================================================
 
-void showAppSnack(BuildContext context, String message,
-    {bool error = false}) {
+void showAppSnack(
+    BuildContext context,
+    String message, {
+      bool error = false,
+    }) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -245,10 +244,7 @@ class _AppTextFieldState extends State<AppTextField> {
       validator: widget.validator,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onSubmitted,
-      style: const TextStyle(
-        color: _text,
-        fontSize: 16,
-      ),
+      style: const TextStyle(color: _text, fontSize: 16),
       cursorColor: _teal,
       decoration: InputDecoration(
         labelText: widget.label,
@@ -263,9 +259,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 : Icons.visibility_off_outlined,
             color: _muted,
           ),
-          onPressed: () {
-            setState(() => _hidden = !_hidden);
-          },
+          onPressed: () => setState(() => _hidden = !_hidden),
         )
             : null,
         filled: true,
@@ -296,7 +290,7 @@ class _AppTextFieldState extends State<AppTextField> {
 }
 
 // ==================================================
-// LOGO WIDGETS - USED ON SPLASH ONLY
+// LOGO
 // ==================================================
 
 class BlinkLogoMark extends StatelessWidget {
@@ -377,8 +371,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-  AnimationController(
+  late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2200),
   );
@@ -429,8 +422,7 @@ class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() =>
-      _OnboardingScreenState();
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _Slide {
@@ -486,26 +478,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: last ? null : _finish,
-                child: const Text(
-                  'Skip',
-                  style: TextStyle(color: _muted),
-                ),
+                child: const Text('Skip', style: TextStyle(color: _muted)),
               ),
             ),
             Expanded(
               child: PageView.builder(
                 controller: _page,
                 itemCount: _slides.length,
-                onPageChanged: (i) {
-                  setState(() => _index = i);
-                },
+                onPageChanged: (i) => setState(() => _index = i),
                 itemBuilder: (_, i) {
                   final slide = _slides[i];
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 30,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 30),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -588,6 +573,154 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 // ==================================================
+// AUTH HEADER - ALIGNED LOGIN HEADER
+// ==================================================
+
+class AuthDecorativeHeader extends StatelessWidget {
+  final VoidCallback? onBack;
+
+  const AuthDecorativeHeader({super.key, this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 155,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF123F35),
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(65),
+            bottomRight: Radius.circular(20),
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              top: 10,
+              left: 24,
+              child: Icon(
+                Icons.eco_rounded,
+                size: 75,
+                color: Colors.white.withOpacity(0.12),
+              ),
+            ),
+            Positioned(
+              right: 24,
+              top: 12,
+              child: Icon(
+                Icons.spa_rounded,
+                size: 72,
+                color: const Color(0xFF78B69A).withOpacity(0.45),
+              ),
+            ),
+            Positioned(
+              left: 105,
+              bottom: 5,
+              child: Icon(
+                Icons.eco_rounded,
+                size: 48,
+                color: Colors.white.withOpacity(0.10),
+              ),
+            ),
+            Positioned(
+              right: 105,
+              bottom: 8,
+              child: Icon(
+                Icons.eco_rounded,
+                size: 44,
+                color: const Color(0xFF78B69A).withOpacity(0.28),
+              ),
+            ),
+            if (onBack != null)
+              Positioned(
+                top: 10,
+                left: 10,
+                child: IconButton(
+                  onPressed: onBack,
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                ),
+              ),
+            const Center(
+              child: CircleAvatar(
+                radius: 36,
+                backgroundColor: Color(0x331FFFFFF),
+                child: Icon(
+                  Icons.visibility_rounded,
+                  color: Colors.white,
+                  size: 43,
+                ),
+              ),
+            ),
+            const Positioned(
+              bottom: 12,
+              child: Icon(
+                Icons.graphic_eq_rounded,
+                color: Color(0xFFB9E8D5),
+                size: 23,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==================================================
+// AUTH GATE
+// ==================================================
+
+class AuthGate extends StatelessWidget {
+  final Widget home;
+
+  const AuthGate({
+    super.key,
+    required this.home,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AuthService.instance.isGuest,
+      builder: (context, guest, _) {
+        if (guest) return home;
+
+        return StreamBuilder<User?>(
+          stream: AuthService.instance.authChanges,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                backgroundColor: _bg,
+                body: Center(
+                  child: CircularProgressIndicator(color: _teal),
+                ),
+              );
+            }
+
+            if (snapshot.data != null) return home;
+
+            return ValueListenableBuilder<bool>(
+              valueListenable: AuthService.instance.onboardingSeen,
+              builder: (context, seen, _) {
+                return seen
+                    ? const LoginScreen()
+                    : const OnboardingScreen();
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// ==================================================
 // LOGIN SCREEN
 // ==================================================
 
@@ -650,14 +783,9 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loading = true);
 
     try {
-      await _auth.signInWithEmail(
-        _email.text.trim(),
-        _password.text,
-      );
+      await _auth.signInWithEmail(_email.text.trim(), _password.text);
     } on AuthException catch (e) {
-      if (mounted) {
-        showAppSnack(context, e.message, error: true);
-      }
+      if (mounted) showAppSnack(context, e.message, error: true);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -665,24 +793,32 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _google() async {
     if (!_online) {
-      showAppSnack(
-        context,
-        'Google sign-in needs internet.',
-        error: true,
-      );
+      showAppSnack(context, 'Google sign-in needs internet.', error: true);
       return;
     }
 
     setState(() => _googleLoading = true);
 
     try {
-      await _auth.signInWithGoogle();
-    } on AuthException catch (e) {
-      if (mounted) {
-        showAppSnack(context, e.message, error: true);
+      final signedIn = await _auth.signInWithGoogle();
+
+      if (mounted && !signedIn) {
+        showAppSnack(context, 'Google sign-in was cancelled.');
       }
+    } on AuthException catch (e) {
+      if (mounted) showAppSnack(context, e.message, error: true);
     } finally {
       if (mounted) setState(() => _googleLoading = false);
+    }
+  }
+
+  Future<void> _guest() async {
+    try {
+      await _auth.continueAsGuest();
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, 'Could not start Guest mode.', error: true);
+      }
     }
   }
 
@@ -694,9 +830,7 @@ class _LoginScreenState extends State<LoginScreen> {
       isScrollControlled: true,
       backgroundColor: _white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(26),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) {
         return Padding(
@@ -734,14 +868,20 @@ class _LoginScreenState extends State<LoginScreen> {
               PrimaryButton(
                 label: 'Send reset link',
                 onPressed: () async {
-                  final nav = Navigator.of(ctx);
+                  if (controller.text.trim().isEmpty) {
+                    showAppSnack(
+                      ctx,
+                      'Enter your email address.',
+                      error: true,
+                    );
+                    return;
+                  }
 
                   try {
-                    await _auth.sendPasswordReset(
-                      controller.text.trim(),
-                    );
+                    await _auth.sendPasswordReset(controller.text.trim());
 
-                    nav.pop();
+                    if (!ctx.mounted) return;
+                    Navigator.of(ctx).pop();
 
                     if (mounted) {
                       showAppSnack(
@@ -750,12 +890,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       );
                     }
                   } on AuthException catch (e) {
-                    if (mounted) {
-                      showAppSnack(
-                        context,
-                        e.message,
-                        error: true,
-                      );
+                    if (ctx.mounted) {
+                      showAppSnack(ctx, e.message, error: true);
                     }
                   }
                 },
@@ -769,9 +905,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _openSignup() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const SignupScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const SignupScreen()),
     );
   }
 
@@ -780,222 +914,133 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // LOGIN / SIGN UP TABS
-                    Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: _mint,
-                        borderRadius: BorderRadius.circular(15),
+        child: Column(
+          children: [
+            const AuthDecorativeHeader(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 25, 24, 28),
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Welcome back',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF285D4E),
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _teal,
-                                borderRadius: BorderRadius.circular(11),
-                              ),
-                              child: const Text(
-                                'Log in',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Login to your account',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: _muted, fontSize: 14),
+                      ),
+                      const SizedBox(height: 28),
+                      AppTextField(
+                        controller: _email,
+                        label: 'Enter Email',
+                        icon: Icons.mail_outline,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null ||
+                              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                  .hasMatch(value.trim())) {
+                            return 'Enter a valid email address';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 15),
+                      AppTextField(
+                        controller: _password,
+                        label: 'Password',
+                        icon: Icons.lock_outline,
+                        isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _login(),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Enter your password';
+                          }
+                          return null;
+                        },
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _forgot,
+                          child: const Text(
+                            'Forgot Password?',
+                            style: TextStyle(
+                              color: _teal,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(11),
-                              onTap: _openSignup,
-                              child: const SizedBox(
-                                height: 46,
-                                child: Center(
-                                  child: Text(
-                                    'Sign up',
-                                    style: TextStyle(
-                                      color: _tealDark,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      PrimaryButton(
+                        label: 'Login',
+                        onPressed: _login,
+                        loading: _loading,
+                      ),
+                      const SizedBox(height: 22),
+                      const OrDivider(text: 'OR'),
+                      const SizedBox(height: 18),
+                      _googleLoading
+                          ? const SizedBox(
+                        height: _buttonHeight,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: _teal,
+                          ),
+                        ),
+                      )
+                          : SecondaryButton(
+                        label: 'Continue with Google',
+                        leading: const GoogleGlyph(),
+                        onPressed: _google,
+                      ),
+                      const SizedBox(height: 12),
+                      SecondaryButton(
+                        label: 'Continue as Guest',
+                        icon: Icons.person_outline_rounded,
+                        onPressed: _guest,
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            "Don't have an account?",
+                            style: TextStyle(color: _muted, fontSize: 13),
+                          ),
+                          TextButton(
+                            onPressed: _openSignup,
+                            child: const Text(
+                              'Sign Up',
+                              style: TextStyle(
+                                color: _teal,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-
-                    const SizedBox(height: 34),
-
-                    const Text(
-                      'Welcome back',
-                      style: TextStyle(
-                        color: _text,
-                        fontSize: 31,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.6,
-                      ),
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    const Text(
-                      'Log in to your account',
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 16,
-                      ),
-                    ),
-
-                    if (!_online) ...[
-                      const SizedBox(height: 20),
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF4DD),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFE9C77F),
-                          ),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.wifi_off_rounded,
-                              color: Color(0xFF9A6B13),
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'You are offline. Guest mode is available.',
-                                style: TextStyle(
-                                  color: _text,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
-
-                    const SizedBox(height: 30),
-
-                    AppTextField(
-                      controller: _email,
-                      label: 'Email address',
-                      icon: Icons.mail_outline,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null ||
-                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                .hasMatch(value.trim())) {
-                          return 'Enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 17),
-
-                    AppTextField(
-                      controller: _password,
-                      label: 'Password',
-                      icon: Icons.lock_outline,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _login(),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Enter your password';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _forgot,
-                        child: const Text(
-                          'Forgot password?',
-                          style: TextStyle(
-                            color: _teal,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    PrimaryButton(
-                      label: 'Log in',
-                      onPressed: _login,
-                      loading: _loading,
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    const OrDivider(),
-
-                    const SizedBox(height: 24),
-
-                    _googleLoading
-                        ? const SizedBox(
-                      height: _buttonHeight,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: _teal,
-                        ),
-                      ),
-                    )
-                        : SecondaryButton(
-                      label: 'Continue with Google',
-                      leading: const GoogleGlyph(),
-                      onPressed: _google,
-                    ),
-
-                    const SizedBox(height: 13),
-
-                    SecondaryButton(
-                      label: 'Continue as guest',
-                      icon: Icons.person_outline_rounded,
-                      onPressed: () {
-                        _auth.continueAsGuest();
-                      },
-                    ),
-
-                    const SizedBox(height: 13),
-
-                    const Center(
-                      child: Text(
-                        'Guest mode works offline.',
-                        style: TextStyle(
-                          color: _muted,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -1003,7 +1048,7 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 // ==================================================
-// SIGN UP SCREEN
+// SIGNUP SCREEN - SIMPLE HEADER
 // ==================================================
 
 class SignupScreen extends StatefulWidget {
@@ -1018,105 +1063,58 @@ class _SignupScreenState extends State<SignupScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _confirm = TextEditingController();
-
-  final _auth = AuthService.instance;
+  final _confirmPassword = TextEditingController();
 
   bool _loading = false;
   bool _googleLoading = false;
-  double _strength = 0;
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
-    _confirm.dispose();
+    _confirmPassword.dispose();
     super.dispose();
-  }
-
-  void _measure(String password) {
-    var score = 0.0;
-
-    if (password.length >= 6) score += 0.25;
-    if (password.length >= 10) score += 0.25;
-    if (RegExp(r'[A-Z]').hasMatch(password) &&
-        RegExp(r'[a-z]').hasMatch(password)) {
-      score += 0.25;
-    }
-    if (RegExp(r'\d').hasMatch(password) &&
-        RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
-      score += 0.25;
-    }
-
-    setState(() => _strength = score);
-  }
-
-  Color get _strengthColor {
-    if (_strength <= 0.25) return const Color(0xFFD94B55);
-    if (_strength <= 0.5) return const Color(0xFFD99A32);
-    return const Color(0xFF219B75);
   }
 
   Future<void> _signup() async {
     if (!_form.currentState!.validate()) return;
 
-    if (!await _auth.hasInternet()) {
-      if (mounted) {
-        showAppSnack(
-          context,
-          'Account creation needs internet. You can continue as guest.',
-          error: true,
-        );
-      }
-      return;
-    }
-
     setState(() => _loading = true);
 
     try {
-      await _auth.signUpWithEmail(
+      await AuthService.instance.signUpWithEmail(
         _name.text.trim(),
         _email.text.trim(),
         _password.text,
       );
 
-      if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      if (!mounted) return;
+
+      Navigator.of(context).pop();
+      showAppSnack(context, 'Account created successfully.');
     } on AuthException catch (e) {
-      if (mounted) {
-        showAppSnack(context, e.message, error: true);
-      }
+      if (mounted) showAppSnack(context, e.message, error: true);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _google() async {
-    if (!await _auth.hasInternet()) {
-      if (mounted) {
-        showAppSnack(
-          context,
-          'Google sign-in needs internet.',
-          error: true,
-        );
-      }
-      return;
-    }
-
+  Future<void> _googleSignup() async {
     setState(() => _googleLoading = true);
 
     try {
-      final success = await _auth.signInWithGoogle();
+      final signedIn = await AuthService.instance.signInWithGoogle();
 
-      if (success && mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+      if (!mounted) return;
+
+      if (signedIn) {
+        Navigator.of(context).pop();
+      } else {
+        showAppSnack(context, 'Google sign-in was cancelled.');
       }
     } on AuthException catch (e) {
-      if (mounted) {
-        showAppSnack(context, e.message, error: true);
-      }
+      if (mounted) showAppSnack(context, e.message, error: true);
     } finally {
       if (mounted) setState(() => _googleLoading = false);
     }
@@ -1126,287 +1124,154 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        foregroundColor: _text,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: _mint,
-                        borderRadius: BorderRadius.circular(15),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 8, top: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: _teal,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Create Account',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF285D4E),
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(11),
-                              onTap: () => Navigator.of(context).pop(),
-                              child: const SizedBox(
-                                height: 46,
-                                child: Center(
-                                  child: Text(
-                                    'Log in',
-                                    style: TextStyle(
-                                      color: _tealDark,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Create your account to get started',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: _muted, fontSize: 14),
+                      ),
+                      const SizedBox(height: 28),
+                      AppTextField(
+                        controller: _name,
+                        label: 'Full name',
+                        icon: Icons.person_outline,
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Enter your name';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 15),
+                      AppTextField(
+                        controller: _email,
+                        label: 'Email address',
+                        icon: Icons.mail_outline,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null ||
+                              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                  .hasMatch(value.trim())) {
+                            return 'Enter a valid email address';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 15),
+                      AppTextField(
+                        controller: _password,
+                        label: 'Password',
+                        icon: Icons.lock_outline,
+                        isPassword: true,
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null || value.length < 6) {
+                            return 'Password must be at least 6 characters';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 15),
+                      AppTextField(
+                        controller: _confirmPassword,
+                        label: 'Confirm password',
+                        icon: Icons.lock_reset_outlined,
+                        isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _signup(),
+                        validator: (value) {
+                          if (value != _password.text) {
+                            return 'Passwords do not match';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      PrimaryButton(
+                        label: 'Create Account',
+                        onPressed: _signup,
+                        loading: _loading,
+                      ),
+                      const SizedBox(height: 22),
+                      const OrDivider(text: 'OR'),
+                      const SizedBox(height: 18),
+                      _googleLoading
+                          ? const SizedBox(
+                        height: _buttonHeight,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: _teal,
                           ),
-                          Expanded(
-                            child: Container(
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
+                        ),
+                      )
+                          : SecondaryButton(
+                        label: 'Continue with Google',
+                        leading: const GoogleGlyph(),
+                        onPressed: _googleSignup,
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            'Already have an account?',
+                            style: TextStyle(color: _muted, fontSize: 13),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text(
+                              'Login',
+                              style: TextStyle(
                                 color: _teal,
-                                borderRadius: BorderRadius.circular(11),
-                              ),
-                              child: const Text(
-                                'Sign up',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    const Text(
-                      'Create account',
-                      style: TextStyle(
-                        color: _text,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    const Text(
-                      'Enter your details below',
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 16,
-                      ),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    AppTextField(
-                      controller: _name,
-                      label: 'Full name',
-                      icon: Icons.person_outline,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null || value.trim().length < 2) {
-                          return 'Enter your full name';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    AppTextField(
-                      controller: _email,
-                      label: 'Email address',
-                      icon: Icons.mail_outline,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null ||
-                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                .hasMatch(value.trim())) {
-                          return 'Enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    AppTextField(
-                      controller: _password,
-                      label: 'Password',
-                      icon: Icons.lock_outline,
-                      isPassword: true,
-                      textInputAction: TextInputAction.next,
-                      onChanged: _measure,
-                      validator: (value) {
-                        if (value == null || value.length < 6) {
-                          return 'Use at least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
-                      child: LinearProgressIndicator(
-                        value: _strength,
-                        minHeight: 5,
-                        backgroundColor: _border,
-                        valueColor: AlwaysStoppedAnimation(
-                          _strengthColor,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    AppTextField(
-                      controller: _confirm,
-                      label: 'Confirm password',
-                      icon: Icons.lock_reset_outlined,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _signup(),
-                      validator: (value) {
-                        if (value != _password.text) {
-                          return 'Passwords do not match';
-                        }
-                        return null;
-                      },
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    PrimaryButton(
-                      label: 'Create account',
-                      onPressed: _signup,
-                      loading: _loading,
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    const OrDivider(),
-
-                    const SizedBox(height: 24),
-
-                    _googleLoading
-                        ? const SizedBox(
-                      height: _buttonHeight,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: _teal,
-                        ),
-                      ),
-                    )
-                        : SecondaryButton(
-                      label: 'Continue with Google',
-                      leading: const GoogleGlyph(),
-                      onPressed: _google,
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Already have an account?',
-                          style: TextStyle(color: _muted),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: const Text(
-                            'Log in',
-                            style: TextStyle(
-                              color: _teal,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-// ==================================================
-// AUTHENTICATION GATE
-// ==================================================
-
-class AuthGate extends StatelessWidget {
-  final Widget home;
-
-  const AuthGate({
-    super.key,
-    required this.home,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = AuthService.instance;
-
-    return ValueListenableBuilder<bool>(
-      valueListenable: auth.onboardingSeen,
-      builder: (_, seen, __) {
-        if (!seen) {
-          return const OnboardingScreen();
-        }
-
-        return ValueListenableBuilder<bool>(
-          valueListenable: auth.isGuest,
-          builder: (_, guest, __) {
-            return StreamBuilder<User?>(
-              stream: auth.authChanges,
-              builder: (_, snapshot) {
-                if (guest || snapshot.data != null) {
-                  return home;
-                }
-
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Scaffold(
-                    backgroundColor: _bg,
-                    body: Center(
-                      child: CircularProgressIndicator(
-                        color: _teal,
-                      ),
-                    ),
-                  );
-                }
-
-                return const LoginScreen();
-              },
-            );
-          },
-        );
-      },
     );
   }
 }

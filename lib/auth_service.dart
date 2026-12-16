@@ -1,3 +1,4 @@
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -6,29 +7,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthException implements Exception {
   final String message;
+
   AuthException(this.message);
+
   @override
   String toString() => message;
 }
 
-/// Handles email, Google and guest (offline) access.
-/// Call `await AuthService.instance.init()` in main() before runApp().
+// Handles email, Google and offline guest access.
 class AuthService {
   AuthService._();
+
   static final AuthService instance = AuthService._();
 
-  static const _kGuest = 'bv_guest_mode';
-  static const _kOnboarded = 'bv_onboarding_seen';
+  static const String _kGuest = 'bv_guest_mode';
+  static const String _kOnboarded = 'bv_onboarding_seen';
 
   final ValueNotifier<bool> isGuest = ValueNotifier(false);
   final ValueNotifier<bool> onboardingSeen = ValueNotifier(false);
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
+
   User? get currentUser {
     try {
       return _auth.currentUser;
     } catch (_) {
-      return null; // Firebase not initialised (e.g. first launch offline)
+      return null;
     }
   }
 
@@ -42,99 +46,156 @@ class AuthService {
 
   String get displayName {
     if (isGuest.value) return 'Guest';
-    final u = currentUser;
-    if (u == null) return 'Guest';
-    if ((u.displayName ?? '').trim().isNotEmpty) return u.displayName!.trim();
-    return (u.email ?? 'User').split('@').first;
+
+    final user = currentUser;
+
+    if (user == null) return 'Guest';
+
+    final name = user.displayName?.trim() ?? '';
+
+    if (name.isNotEmpty) return name;
+
+    return (user.email ?? 'User').split('@').first;
   }
 
   Future<void> init() async {
-    final p = await SharedPreferences.getInstance();
-    isGuest.value = p.getBool(_kGuest) ?? false;
-    onboardingSeen.value = p.getBool(_kOnboarded) ?? false;
+    final prefs = await SharedPreferences.getInstance();
+
+    isGuest.value = prefs.getBool(_kGuest) ?? false;
+    onboardingSeen.value = prefs.getBool(_kOnboarded) ?? false;
   }
 
   Future<void> markOnboardingSeen() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setBool(_kOnboarded, true);
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool(_kOnboarded, true);
+
     onboardingSeen.value = true;
   }
 
   Future<bool> hasInternet() async {
-    final r = await Connectivity().checkConnectivity();
-    return !r.contains(ConnectivityResult.none);
+    try {
+      final result = await Connectivity().checkConnectivity();
+
+      return !result.contains(ConnectivityResult.none);
+    } catch (_) {
+      return false;
+    }
   }
 
-  /// Offline-first: no account, no internet needed.
+  // Guest access works without Firebase account or internet.
   Future<void> continueAsGuest() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setBool(_kGuest, true);
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool(_kGuest, true);
+
     isGuest.value = true;
   }
 
-  Future<void> signInWithEmail(String email, String password) =>
-      _guard(() async {
-        await _auth.signInWithEmailAndPassword(
-            email: email.trim(), password: password);
-        await _leaveGuest();
-      });
+  Future<void> signInWithEmail(
+      String email,
+      String password,
+      ) {
+    return _guard(() async {
+      await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+
+      await _leaveGuest();
+    });
+  }
 
   Future<void> signUpWithEmail(
-          String name, String email, String password) =>
-      _guard(() async {
-        final cred = await _auth.createUserWithEmailAndPassword(
-            email: email.trim(), password: password);
-        await cred.user?.updateDisplayName(name.trim());
-        await _leaveGuest();
-      });
+      String name,
+      String email,
+      String password,
+      ) {
+    return _guard(() async {
+      final credential =
+      await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
 
-  /// Returns false if the user closed the Google chooser.
+      await credential.user?.updateDisplayName(name.trim());
+      await credential.user?.reload();
+
+      await _leaveGuest();
+    });
+  }
+
+  // Returns false if the user cancels Google sign-in.
   Future<bool> signInWithGoogle() async {
     try {
       final account = await GoogleSignIn().signIn();
+
       if (account == null) return false;
-      final g = await account.authentication;
-      final cred = GoogleAuthProvider.credential(
-          accessToken: g.accessToken, idToken: g.idToken);
-      await _auth.signInWithCredential(cred);
+
+      final googleAuth = await account.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      await _auth.signInWithCredential(credential);
+
       await _leaveGuest();
+
       return true;
     } on FirebaseAuthException catch (e) {
       throw AuthException(_message(e));
     } catch (_) {
       throw AuthException(
-          'Google sign-in failed. Check your internet and try again.');
+        'Google sign-in failed. Check your internet and try again.',
+      );
     }
   }
 
-  Future<void> sendPasswordReset(String email) => _guard(
-      () => _auth.sendPasswordResetEmail(email: email.trim()));
+  Future<void> sendPasswordReset(String email) {
+    return _guard(
+          () => _auth.sendPasswordResetEmail(
+        email: email.trim(),
+      ),
+    );
+  }
 
   Future<void> signOut() async {
     try {
       await GoogleSignIn().signOut();
     } catch (_) {}
+
     try {
       await _auth.signOut();
     } catch (_) {}
-    final p = await SharedPreferences.getInstance();
-    await p.remove(_kGuest);
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.remove(_kGuest);
+
     isGuest.value = false;
   }
 
   Future<void> _leaveGuest() async {
-    final p = await SharedPreferences.getInstance();
-    await p.remove(_kGuest);
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.remove(_kGuest);
+
     isGuest.value = false;
   }
 
-  Future<void> _guard(Future<void> Function() run) async {
+  Future<void> _guard(
+      Future<void> Function() action,
+      ) async {
     try {
-      await run();
+      await action();
     } on FirebaseAuthException catch (e) {
       throw AuthException(_message(e));
     } catch (_) {
-      throw AuthException('Something went wrong. Please try again.');
+      throw AuthException(
+        'Something went wrong. Please try again.',
+      );
     }
   }
 
@@ -142,20 +203,30 @@ class AuthService {
     switch (e.code) {
       case 'invalid-email':
         return 'That email address looks incorrect.';
+
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
         return 'Email or password is incorrect.';
+
       case 'email-already-in-use':
         return 'An account with this email already exists. Try logging in.';
+
       case 'weak-password':
         return 'Choose a stronger password (at least 6 characters).';
+
       case 'network-request-failed':
         return 'No internet connection. You can continue as guest.';
+
       case 'too-many-requests':
         return 'Too many attempts. Wait a moment and try again.';
+
       case 'user-disabled':
         return 'This account has been disabled.';
+
+      case 'operation-not-allowed':
+        return 'This sign-in method is not enabled in Firebase.';
+
       default:
         return 'Authentication failed (${e.code}).';
     }

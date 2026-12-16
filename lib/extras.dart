@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,9 +7,191 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'core.dart';
 
-// --------------------------------------------------------------
-// CALIBRATION
-// --------------------------------------------------------------
+// ============================================================
+// SHARED DESIGN SYSTEM
+// ============================================================
+
+const Color _primary = Color(0xFF087F73);
+const Color _primaryDark = Color(0xFF06665D);
+const Color _mint = Color(0xFFE2F4EF);
+const Color _surface = Color(0xFFFFFFFF);
+const Color _border = Color(0xFFDCEAE5);
+const Color _muted = Color(0xFF71827E);
+const Color _red = Color(0xFFD94B55);
+const Color _amber = Color(0xFFD99A32);
+const Color _green = Color(0xFF219B75);
+
+class _PageHeader extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const _PageHeader({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          height: 48,
+          width: 48,
+          decoration: BoxDecoration(
+            color: _mint,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Icon(icon, color: _primary, size: 25),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _primaryDark,
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  final String? trailing;
+
+  const _SectionTitle(this.title, {this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11, top: 22),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: _primaryDark,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 11,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const _Panel({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: _border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool outlined;
+  final Color color;
+
+  const _ActionButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.outlined = false,
+    this.color = _primary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (outlined) {
+      return SizedBox(
+        height: 52,
+        child: OutlinedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon),
+          label: Text(label),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: color,
+            side: BorderSide(color: color.withValues(alpha: 0.45)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 52,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+        style: FilledButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// EYE CALIBRATION
+// ============================================================
 
 class CalibrationScreen extends StatefulWidget {
   const CalibrationScreen({super.key});
@@ -23,73 +204,99 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
   String phase = 'idle';
   int left = 0;
 
-  String msg =
-      'Sit 30–50 cm from the phone in good light.\nPress START.';
+  String message =
+      'Follow the instructions to personalize blink detection.';
 
   final List<double> _open = [];
   final List<double> _closed = [];
 
-  Timer? _t;
+  Timer? _timer;
+
+  bool get _running => phase == 'open' || phase == 'closed';
+
+  Color get _phaseColor {
+    switch (phase) {
+      case 'closed':
+        return _red;
+      case 'done':
+        return _green;
+      case 'fail':
+        return _amber;
+      default:
+        return _primary;
+    }
+  }
+
+  double get _progress {
+    if (phase == 'done') return 1;
+    if (phase == 'open') return (4 - left) / 8;
+    if (phase == 'closed') return (4 + 4 - left) / 8;
+    return 0;
+  }
 
   @override
   void dispose() {
-    _t?.cancel();
+    _timer?.cancel();
     EyeService.I.onSample = null;
     Tts.stop();
     super.dispose();
   }
 
   void _start() {
-    _t?.cancel();
+    _timer?.cancel();
     _open.clear();
     _closed.clear();
 
     setState(() {
       phase = 'open';
-      msg = 'Look at the screen.\nKeep your eyes OPEN.';
+      left = 4;
+      message = 'Look at the screen and keep your eyes OPEN.';
     });
 
     Tts.cue('Look at the screen with your eyes open');
 
-    EyeService.I.onSample = (p) {
-      _open.add(p);
+    EyeService.I.onSample = (value) {
+      _open.add(value);
     };
 
     _runPhase(4, _toClosed);
   }
 
-  void _runPhase(int secs, VoidCallback next) {
-    _t?.cancel();
+  void _runPhase(int seconds, VoidCallback next) {
+    _timer?.cancel();
 
-    setState(() {
-      left = secs;
-    });
+    setState(() => left = seconds);
 
-    _t = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+          (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
 
-      setState(() {
-        left--;
-      });
+        if (left > 0) {
+          setState(() => left--);
+        }
 
-      if (left <= 0) {
-        timer.cancel();
-        next();
-      }
-    });
+        if (left <= 0) {
+          timer.cancel();
+          next();
+        }
+      },
+    );
   }
 
   void _toClosed() {
-    EyeService.I.onSample = (p) {
-      _closed.add(p);
+    if (!mounted) return;
+
+    EyeService.I.onSample = (value) {
+      _closed.add(value);
     };
 
     setState(() {
       phase = 'closed';
-      msg = 'CLOSE your eyes firmly\nand hold.';
+      message = 'Now close your eyes gently and hold them closed.';
     });
 
     Tts.cue('Close your eyes now');
@@ -100,126 +307,349 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
 
   Future<void> _finish() async {
     EyeService.I.onSample = null;
-
     Tts.cue('Open your eyes');
 
     if (_open.length < 5 || _closed.length < 3) {
+      if (!mounted) return;
+
       setState(() {
         phase = 'fail';
-        msg =
-        'Could not track your eyes.\nImprove lighting, keep your face in view, and try again.';
+        message =
+        'We could not collect enough eye data. Check your lighting and camera position, then try again.';
       });
       return;
     }
 
-    final openAvg =
+    final openAverage =
         _open.reduce((a, b) => a + b) / _open.length;
 
-    final cs = [..._closed]..sort();
+    final sortedClosed = [..._closed]..sort();
 
-    final k = (cs.length * 0.4)
+    final count = (sortedClosed.length * 0.4)
         .ceil()
-        .clamp(1, cs.length)
+        .clamp(1, sortedClosed.length)
         .toInt();
 
-    final closedAvg =
-        cs.take(k).reduce((a, b) => a + b) / k;
+    final closedAverage =
+        sortedClosed.take(count).reduce((a, b) => a + b) / count;
 
-    final thr = ((openAvg + closedAvg) / 2)
+    final threshold = ((openAverage + closedAverage) / 2)
         .clamp(0.15, 0.7)
         .toDouble();
 
     final settings = AppSettings.I;
-
-    settings.closedThreshold = thr;
+    settings.closedThreshold = threshold;
     settings.calibrated = true;
 
     await settings.save();
 
     if (!mounted) return;
 
-    final weak = (openAvg - closedAvg) < 0.25;
+    final weak = (openAverage - closedAverage) < 0.25;
 
     setState(() {
       phase = 'done';
-
-      msg =
-      'Calibration saved!\n'
-          'Open: ${openAvg.toStringAsFixed(2)}   '
-          'Closed: ${closedAvg.toStringAsFixed(2)}\n'
-          'Threshold: ${thr.toStringAsFixed(2)}'
-          '${weak ? '\nWeak difference — try better lighting.' : ''}';
+      message = weak
+          ? 'Calibration saved, but the difference between open and closed eye readings is small. Try again in better lighting if detection is inaccurate.'
+          : 'Your blink sensitivity has been calibrated successfully.';
     });
+  }
+
+  String get _phaseTitle {
+    switch (phase) {
+      case 'open':
+        return 'Keep your eyes open';
+      case 'closed':
+        return 'Close your eyes';
+      case 'done':
+        return 'Calibration complete';
+      case 'fail':
+        return 'Calibration needs another try';
+      default:
+        return 'Ready to calibrate?';
+    }
+  }
+
+  IconData get _phaseIcon {
+    switch (phase) {
+      case 'open':
+        return Icons.visibility_rounded;
+      case 'closed':
+        return Icons.visibility_off_rounded;
+      case 'done':
+        return Icons.check_circle_rounded;
+      case 'fail':
+        return Icons.warning_amber_rounded;
+      default:
+        return Icons.center_focus_strong_rounded;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final running = phase == 'open' || phase == 'closed';
-
-    final color = phase == 'closed'
-        ? C.red
-        : phase == 'done'
-        ? C.green
-        : phase == 'fail'
-        ? C.amber
-        : C.accent;
-
     return Scaffold(
+      backgroundColor: C.bg,
       appBar: AppBar(
-        title: const Text('Eye Calibration'),
+        title: const Text(
+          'Eye Calibration',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: C.bg,
+        foregroundColor: C.text,
+        elevation: 0,
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const EyePreview(size: 180),
+              const _PageHeader(
+                title: 'Calibrate your eyes',
+                subtitle:
+                'Help BlinkVoice recognize your natural eye movements accurately.',
+                icon: Icons.remove_red_eye_rounded,
+              ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
 
-              const EyeStatus(),
+              // LARGE CAMERA PREVIEW
+              _Panel(
+                padding: const EdgeInsets.all(17),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Live eye preview',
+                            style: TextStyle(
+                              color: _primaryDark,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _mint,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.circle, size: 7, color: _green),
+                              SizedBox(width: 6),
+                              Text(
+                                'Camera',
+                                style: TextStyle(
+                                  color: _primaryDark,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F8F6),
+                        borderRadius: BorderRadius.circular(17),
+                      ),
 
-              const SizedBox(height: 24),
-
-              Text(
-                msg,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 21,
-                  height: 1.5,
-                  fontWeight: FontWeight.bold,
-                  color: color,
+                      // UPDATED CAMERA PREVIEW SIZE
+                      child: Column(
+                        children: [
+                          EyePreview(
+                            size: MediaQuery.of(context).size.width - 74,
+                          ),
+                          const SizedBox(height: 14),
+                          const EyeStatus(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 17),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: LinearProgressIndicator(
+                        value: _progress,
+                        minHeight: 8,
+                        backgroundColor: _mint,
+                        valueColor:
+                        AlwaysStoppedAnimation<Color>(_phaseColor),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Calibration progress',
+                          style: TextStyle(color: _muted, fontSize: 11),
+                        ),
+                        Text(
+                          '${(_progress * 100).round()}%',
+                          style: const TextStyle(
+                            color: _primary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
 
               const SizedBox(height: 16),
 
-              if (running)
-                Text(
-                  '$left',
-                  style: TextStyle(
-                    fontSize: 72,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                  ),
-                ),
-
-              const DebugOverlay(),
-
-              const Spacer(),
-
-              if (!running)
-                SizedBox(
-                  width: double.infinity,
-                  height: 64,
-                  child: FilledButton(
-                    onPressed: _start,
-                    child: Text(
-                      phase == 'idle' ? 'START CALIBRATION' : 'RECALIBRATE',
-                      style: const TextStyle(fontSize: 19),
+              // INSTRUCTIONS AND COUNTDOWN
+              _Panel(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 54,
+                      width: 54,
+                      decoration: BoxDecoration(
+                        color: _phaseColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                      child: Icon(
+                        _phaseIcon,
+                        color: _phaseColor,
+                        size: 29,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 13),
+                    Text(
+                      _phaseTitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _phaseColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 19,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: C.text,
+                        fontSize: 13,
+                        height: 1.55,
+                      ),
+                    ),
+                    if (_running) ...[
+                      const SizedBox(height: 18),
+                      Text(
+                        '$left',
+                        style: TextStyle(
+                          color: _phaseColor,
+                          fontSize: 68,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Text(
+                        'SECONDS',
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: 10,
+                          letterSpacing: 2,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                    if (phase == 'done') ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: _mint,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_rounded,
+                              color: _green,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Sensitivity threshold: ${AppSettings.I.closedThreshold.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  color: _primaryDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // GUIDANCE
+              _Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      'Before you begin',
+                      style: TextStyle(
+                        color: _primaryDark,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    _TipRow(
+                      icon: Icons.phone_android_rounded,
+                      text: 'Keep your phone steady at eye level.',
+                    ),
+                    _TipRow(
+                      icon: Icons.light_mode_outlined,
+                      text: 'Sit in a well-lit environment.',
+                    ),
+                    _TipRow(
+                      icon: Icons.face_retouching_natural,
+                      text: 'Keep your face visible in the camera.',
+                    ),
+                    _TipRow(
+                      icon: Icons.accessibility_new_rounded,
+                      text: 'Blink naturally. Do not strain your eyes.',
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+              const DebugOverlay(),
+              const SizedBox(height: 18),
+
+              if (!_running)
+                _ActionButton(
+                  label: phase == 'idle' ? 'START CALIBRATION' : 'TRY AGAIN',
+                  icon: phase == 'done'
+                      ? Icons.refresh_rounded
+                      : Icons.play_arrow_rounded,
+                  onPressed: _start,
                 ),
             ],
           ),
@@ -229,9 +659,38 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
   }
 }
 
-// --------------------------------------------------------------
-// EMERGENCY
-// --------------------------------------------------------------
+class _TipRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _TipRow({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: _primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+// ============================================================
+// EMERGENCY SCREEN
+// ============================================================
 
 class EmergencyScreen extends StatefulWidget {
   const EmergencyScreen({super.key});
@@ -242,28 +701,27 @@ class EmergencyScreen extends StatefulWidget {
 
 class _EmergencyScreenState extends State<EmergencyScreen> {
   int count = 5;
-
   bool sent = false;
-
   String status = '';
 
-  Timer? _cd;
+  Timer? _countdown;
   Timer? _alarm;
   Timer? _voice;
 
-  StreamSubscription<BlinkEvent>? _sub;
+  StreamSubscription<BlinkEvent>? _subscription;
 
   @override
   void initState() {
     super.initState();
 
-    _sub = EyeService.I.events.listen((event) {
+    _subscription = EyeService.I.events.listen((event) {
       if (event == BlinkEvent.back && !sent && mounted) {
+        _countdown?.cancel();
         Navigator.pop(context);
       }
     });
 
-    _cd = Timer.periodic(
+    _countdown = Timer.periodic(
       const Duration(seconds: 1),
           (timer) {
         if (!mounted) {
@@ -271,9 +729,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
           return;
         }
 
-        setState(() {
-          count--;
-        });
+        setState(() => count--);
 
         if (count <= 0) {
           timer.cancel();
@@ -285,17 +741,15 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 
   @override
   void dispose() {
-    _cd?.cancel();
+    _countdown?.cancel();
     _alarm?.cancel();
     _voice?.cancel();
-    _sub?.cancel();
-
+    _subscription?.cancel();
     Tts.stop();
-
     super.dispose();
   }
 
-  String get _msgBase =>
+  String get _messageBase =>
       'Emergency! ${AppSettings.I.userName} needs help.';
 
   Future<void> _fire() async {
@@ -303,7 +757,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 
     setState(() {
       sent = true;
-      status = 'Alarm ON. Getting location...';
+      status = 'Emergency alert active. Preparing location...';
     });
 
     _alarm = Timer.periodic(
@@ -314,23 +768,19 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
       },
     );
 
-    Tts.cue(
-      'Emergency! ${AppSettings.I.userName} needs help!',
-    );
+    Tts.cue('Emergency! ${AppSettings.I.userName} needs help!');
 
     _voice = Timer.periodic(
       const Duration(seconds: 8),
-          (_) {
-        Tts.cue(
-          'Emergency! ${AppSettings.I.userName} needs help!',
-        );
-      },
+          (_) => Tts.cue(
+        'Emergency! ${AppSettings.I.userName} needs help!',
+      ),
     );
 
     await _sendSms();
   }
 
-  Future<String> _location() async {
+  Future<String> _getLocation() async {
     try {
       var permission = await Geolocator.checkPermission();
 
@@ -365,18 +815,17 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
     if (contacts.isEmpty) {
       if (mounted) {
         setState(() {
-          status =
-          'Alarm ON. No caregiver saved — add one in Settings.';
+          status = 'No caregiver saved. Add an emergency contact in Settings.';
         });
       }
       return;
     }
 
-    final location = await _location();
+    final location = await _getLocation();
 
     final message = location.isEmpty
-        ? _msgBase
-        : '$_msgBase Location: $location';
+        ? _messageBase
+        : '$_messageBase Location: $location';
 
     final numbers = contacts
         .map((contact) => contact['phone'] ?? '')
@@ -385,9 +834,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 
     if (numbers.isEmpty) {
       if (mounted) {
-        setState(() {
-          status = 'No valid caregiver phone number found.';
-        });
+        setState(() => status = 'No valid caregiver phone number found.');
       }
       return;
     }
@@ -403,39 +850,31 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 
       setState(() {
         status = !opened
-            ? 'Could not open messages app.'
+            ? 'Could not open your Messages app.'
             : location.isEmpty
-            ? 'Message ready (location unavailable). Press SEND in the messages app.'
-            : 'Message with location ready. Press SEND in the messages app.';
+            ? 'Message prepared. Location is unavailable. Press SEND in Messages.'
+            : 'Message and location prepared. Press SEND in Messages.';
       });
     } catch (_) {
       if (mounted) {
-        setState(() {
-          status = 'Could not open messages app.';
-        });
+        setState(() => status = 'Could not open your Messages app.');
       }
     }
   }
 
-  Future<void> _call() async {
+  Future<void> _callCaregiver() async {
     final contacts = AppSettings.I.contacts;
-
     if (contacts.isEmpty) return;
 
     final phone = contacts.first['phone'] ?? '';
-
     if (phone.trim().isEmpty) return;
 
     try {
-      await launchUrl(
-        Uri.parse('tel:$phone'),
-      );
+      await launchUrl(Uri.parse('tel:$phone'));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open phone app.'),
-          ),
+          const SnackBar(content: Text('Could not open phone app.')),
         );
       }
     }
@@ -444,157 +883,192 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   void _stopAlarm() {
     _alarm?.cancel();
     _voice?.cancel();
-
     Tts.stop();
 
-    if (mounted) {
-      Navigator.pop(context);
-    }
+    if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: sent
-          ? const Color(0xFF991B1B)
-          : const Color(0xFF3B0A0A),
+      backgroundColor: const Color(0xFF3B0A0A),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.warning_amber_rounded,
-                size: 100,
-                color: Colors.white,
-              ),
-
-              const SizedBox(height: 20),
-
-              Text(
-                sent
-                    ? 'EMERGENCY ALERT ACTIVE'
-                    : 'Sending emergency alert in',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.of(context).size.height - 60,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 24),
+                Container(
+                  height: 92,
+                  width: 92,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                    size: 55,
+                  ),
                 ),
-              ),
-
-              if (!sent)
+                const SizedBox(height: 22),
                 Text(
-                  '$count',
+                  sent ? 'EMERGENCY ACTIVE' : 'Emergency alert',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 110,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
-
-              const SizedBox(height: 12),
-
-              Text(
-                status,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  height: 1.4,
-                  color: Colors.white70,
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              if (!sent)
-                SizedBox(
-                  width: double.infinity,
-                  height: 70,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                    ),
-                    onPressed: () {
-                      _cd?.cancel();
-                      Navigator.pop(context);
-                    },
-                    child: const Text(
-                      'CANCEL',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                const SizedBox(height: 8),
+                Text(
+                  sent
+                      ? 'Your emergency alert is being prepared.'
+                      : 'An emergency alert will start in',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.white70,
                   ),
                 ),
-
-              if (!sent)
-                const Padding(
-                  padding: EdgeInsets.only(top: 14),
-                  child: Text(
-                    'Or hold eyes closed 1.5 seconds to cancel',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ),
-
-              if (sent) ...[
-                SizedBox(
-                  width: double.infinity,
-                  height: 62,
-                  child: FilledButton.icon(
-                    onPressed: _call,
-                    icon: const Icon(Icons.call),
-                    label: const Text(
-                      'CALL CAREGIVER',
-                      style: TextStyle(fontSize: 19),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 62,
-                  child: OutlinedButton.icon(
-                    onPressed: _sendSms,
-                    icon: const Icon(
-                      Icons.sms,
+                if (!sent) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontSize: 84,
+                      fontWeight: FontWeight.w900,
                       color: Colors.white,
                     ),
-                    label: const Text(
-                      'RESEND SMS',
-                      style: TextStyle(
-                        fontSize: 19,
-                        color: Colors.white,
+                  ),
+                  const Text(
+                    'SECONDS',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      letterSpacing: 2,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(17),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Text(
+                    status.isEmpty
+                        ? 'You can cancel this alert before the countdown ends.'
+                        : status,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 23),
+                if (!sent) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    height: 53,
+                    child: FilledButton(
+                      onPressed: () {
+                        _countdown?.cancel();
+                        Navigator.pop(context);
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF991B1B),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      child: const Text(
+                        'CANCEL ALERT',
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 12),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 62,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                    ),
-                    onPressed: _stopAlarm,
-                    child: const Text(
-                      'STOP ALARM & CLOSE',
-                      style: TextStyle(fontSize: 18),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'You can also use the BACK blink to cancel.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
+                if (sent) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: _callCaregiver,
+                      icon: const Icon(Icons.call),
+                      label: const Text('CALL CAREGIVER'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF991B1B),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 11),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: _sendSms,
+                      icon: const Icon(
+                        Icons.sms_outlined,
+                        color: Colors.white,
+                      ),
+                      label: const Text(
+                        'PREPARE SMS AGAIN',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.white54),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 13),
+                  const Text(
+                    'SMS is opened in your Messages app. You must press SEND to deliver it.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFFFFE8E8),
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: _stopAlarm,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFDADA),
+                        foregroundColor: const Color(0xFF991B1B),
+                      ),
+                      child: const Text(
+                        'STOP ALARM & CLOSE',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -602,9 +1076,535 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   }
 }
 
-// --------------------------------------------------------------
+// ============================================================
+// CAREGIVER MODE — SEPARATE SCREEN
+// ============================================================
+
+class CaregiverModeScreen extends StatefulWidget {
+  const CaregiverModeScreen({super.key});
+
+  @override
+  State<CaregiverModeScreen> createState() => _CaregiverModeScreenState();
+}
+
+class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
+  final settings = AppSettings.I;
+
+  String lastMessage = 'No recent message available.';
+  String connectionMessage =
+      'Connection status is based on this device session.';
+
+  Future<void> _addContact() async {
+    final nameController = TextEditingController();
+    final phoneController = TextEditingController();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Add caregiver'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Caregiver name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Phone number',
+                  hintText: '+92...',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (nameController.text.trim().isEmpty ||
+                    phoneController.text.trim().isEmpty) {
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Save contact'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result == true && mounted) {
+      setState(() {
+        settings.contacts.add({
+          'name': nameController.text.trim(),
+          'phone': phoneController.text.trim(),
+        });
+      });
+      await settings.save();
+    }
+
+    nameController.dispose();
+    phoneController.dispose();
+  }
+
+  Future<void> _call(String phone) async {
+    if (phone.trim().isEmpty) return;
+
+    try {
+      await launchUrl(Uri.parse('tel:$phone'));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open phone app.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _sendMessage(String phone, String message) async {
+    if (phone.trim().isEmpty) return;
+
+    final uri = Uri.parse(
+      'sms:$phone?body=${Uri.encodeComponent(message)}',
+    );
+
+    try {
+      await launchUrl(uri);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open Messages app.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final contacts = settings.contacts;
+    final patientName = settings.userName.trim().isEmpty
+        ? 'BlinkVoice Patient'
+        : settings.userName.trim();
+
+    final primaryContact = contacts.isEmpty ? null : contacts.first;
+
+    return Scaffold(
+      backgroundColor: C.bg,
+      appBar: AppBar(
+        title: const Text(
+          'Caregiver Mode',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: C.bg,
+        foregroundColor: C.text,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+          children: [
+            const _PageHeader(
+              title: 'Caregiver space',
+              subtitle:
+              'View patient details and access important communication tools.',
+              icon: Icons.people_alt_rounded,
+            ),
+
+            const SizedBox(height: 22),
+
+            // PATIENT PROFILE
+            _Panel(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Container(
+                    height: 58,
+                    width: 58,
+                    decoration: BoxDecoration(
+                      color: _mint,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Icon(
+                      Icons.person_rounded,
+                      color: _primary,
+                      size: 31,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'PATIENT PROFILE',
+                          style: TextStyle(
+                            color: _muted,
+                            fontSize: 10,
+                            letterSpacing: 1.1,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          patientName,
+                          style: const TextStyle(
+                            color: _primaryDark,
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          'BlinkVoice user',
+                          style: TextStyle(color: _muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const _SectionTitle('PATIENT CONNECTION'),
+
+            _Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        height: 11,
+                        width: 11,
+                        decoration: const BoxDecoration(
+                          color: _green,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      const Expanded(
+                        child: Text(
+                          'This device session',
+                          style: TextStyle(
+                            color: _primaryDark,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Local',
+                        style: TextStyle(
+                          color: _green,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    connectionMessage,
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 13),
+                  const Text(
+                    'A remote caregiver connection requires a backend connection and is not active yet.',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const _SectionTitle('LAST COMMUNICATION'),
+
+            _Panel(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 42,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF0FF),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      color: Color(0xFF5278C8),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Recent patient message',
+                          style: TextStyle(
+                            color: _primaryDark,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          lastMessage,
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Message history will appear here when history storage is connected.',
+                          style: TextStyle(
+                            color: _muted,
+                            fontSize: 10,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const _SectionTitle('EMERGENCY STATUS'),
+
+            _Panel(
+              child: Row(
+                children: [
+                  Container(
+                    height: 43,
+                    width: 43,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F6EF),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.shield_outlined,
+                      color: _green,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'No active alert in this session',
+                          style: TextStyle(
+                            color: _primaryDark,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Emergency alerts are handled on the patient device.',
+                          style: TextStyle(
+                            color: _muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: _green,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
+
+            const _SectionTitle('CAREGIVER CONTACTS'),
+
+            _Panel(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Column(
+                children: [
+                  if (contacts.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(15),
+                      child: Text(
+                        'No caregiver contacts have been added.',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ),
+                  for (int i = 0; i < contacts.length; i++) ...[
+                    ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: _mint,
+                        child: const Icon(
+                          Icons.person_outline,
+                          color: _primary,
+                        ),
+                      ),
+                      title: Text(
+                        contacts[i]['name'] ?? 'Caregiver',
+                        style: const TextStyle(
+                          color: _primaryDark,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      subtitle: Text(
+                        contacts[i]['phone'] ?? '',
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 11,
+                        ),
+                      ),
+                      trailing: IconButton(
+                        onPressed: () =>
+                            _call(contacts[i]['phone'] ?? ''),
+                        icon: const Icon(
+                          Icons.call_rounded,
+                          color: _green,
+                        ),
+                      ),
+                    ),
+                    if (i != contacts.length - 1)
+                      const Divider(height: 1, indent: 65),
+                  ],
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.person_add_alt_1_rounded,
+                      color: _primary,
+                    ),
+                    title: const Text(
+                      'Add caregiver',
+                      style: TextStyle(
+                        color: _primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.add_circle_outline,
+                      color: _primary,
+                    ),
+                    onTap: _addContact,
+                  ),
+                ],
+              ),
+            ),
+
+            const _SectionTitle('QUICK PATIENT MESSAGES'),
+
+            _Panel(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  for (final phrase in settings.phrases)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: const Color(0xFFF3F8F6),
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: primaryContact == null
+                              ? null
+                              : () => _sendMessage(
+                            primaryContact['phone'] ?? '',
+                            phrase,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 13,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.message_outlined,
+                                  color: _primary,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    phrase,
+                                    style: const TextStyle(
+                                      color: _primaryDark,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.send_rounded,
+                                  color: _primary,
+                                  size: 17,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (settings.phrases.isEmpty)
+                    const Text(
+                      'Add quick phrases in Settings to see them here.',
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  if (primaryContact == null && settings.phrases.isNotEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 7),
+                      child: Text(
+                        'Add a caregiver contact to prepare messages.',
+                        style: TextStyle(color: _muted, fontSize: 11),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 18),
+
+            _ActionButton(
+              label: 'CALL PRIMARY CAREGIVER',
+              icon: Icons.call_rounded,
+              onPressed: primaryContact == null
+                  ? null
+                  : () => _call(primaryContact['phone'] ?? ''),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
 // SETTINGS
-// --------------------------------------------------------------
+// ============================================================
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -614,89 +1614,95 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final s = AppSettings.I;
+  final settings = AppSettings.I;
 
-  Widget _h(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: C.accent,
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.1,
-        ),
+  Widget _sectionCard(List<Widget> children) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
       ),
+      child: Column(children: children),
     );
   }
 
-  Widget _slider(
-      String title,
-      String value,
-      double v,
-      double min,
-      double max,
-      int div,
-      ValueChanged<double> on,
-      ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$title: $value'),
-
-          Slider(
-            value: v.clamp(min, max).toDouble(),
-            min: min,
-            max: max,
-            divisions: div,
-            onChanged: (x) {
-              setState(() {
-                on(x);
-              });
-            },
-            onChangeEnd: (_) {
-              s.save();
-            },
-          ),
-        ],
+  Widget _tile({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
+      leading: Container(
+        height: 39,
+        width: 39,
+        decoration: BoxDecoration(
+          color: _mint,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: _primary, size: 21),
       ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: _primaryDark,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+        subtitle,
+        style: const TextStyle(
+          color: _muted,
+          fontSize: 11,
+          height: 1.4,
+        ),
+      ),
+      trailing: trailing ??
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: _muted,
+          ),
+      onTap: onTap,
     );
   }
 
   Future<String?> _prompt(
       String title, {
         TextInputType? type,
+        String? initialValue,
       }) {
-    final controller = TextEditingController();
+    final controller = TextEditingController(text: initialValue ?? '');
 
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Text(title),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: type,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: 'Enter $title',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-            },
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
-
           FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx, controller.text.trim());
-            },
-            child: const Text('Add'),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -706,277 +1712,515 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  Future<void> _addPhrase() async {
+  Future<void> _editName() async {
     final value = await _prompt(
-      'New phrase (English or Hindi)',
+      'Patient name',
+      initialValue: settings.userName,
     );
 
     if (value == null || value.isEmpty || !mounted) return;
 
-    setState(() {
-      s.phrases.add(value);
-    });
-
-    await s.save();
+    setState(() => settings.userName = value);
+    await settings.save();
   }
 
   Future<void> _addContact() async {
     final name = await _prompt('Caregiver name');
-
     if (name == null || name.isEmpty || !mounted) return;
 
     final phone = await _prompt(
-      'Phone number (with country code)',
+      'Phone number',
       type: TextInputType.phone,
     );
 
     if (phone == null || phone.isEmpty || !mounted) return;
 
     setState(() {
-      s.contacts.add({
+      settings.contacts.add({
         'name': name,
         'phone': phone,
       });
     });
 
-    await s.save();
+    await settings.save();
   }
 
-  Future<void> _editName() async {
-    final value = await _prompt('User name');
+  Future<void> _addPhrase() async {
+    final value = await _prompt('New quick phrase');
 
     if (value == null || value.isEmpty || !mounted) return;
 
-    setState(() {
-      s.userName = value;
-    });
+    setState(() => settings.phrases.add(value));
+    await settings.save();
+  }
 
-    await s.save();
+  Future<void> _save() async {
+    await settings.save();
+  }
+
+  Widget _slider({
+    required String title,
+    required String value,
+    required double current,
+    required double min,
+    required double max,
+    required int divisions,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 10, 15, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: _primaryDark,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: _primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: current.clamp(min, max).toDouble(),
+            min: min,
+            max: max,
+            divisions: divisions,
+            activeColor: _primary,
+            onChanged: (value) {
+              setState(() => onChanged(value));
+            },
+            onChangeEnd: (_) => _save(),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final language = settings.language == 'ur-PK' ? 'ur-PK' : 'en-US';
+
     return Scaffold(
+      backgroundColor: C.bg,
       appBar: AppBar(
-        title: const Text('Caregiver Settings'),
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: C.bg,
+        foregroundColor: C.text,
+        elevation: 0,
       ),
-
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
         children: [
-          _h('USER'),
+          const _PageHeader(
+            title: 'Your preferences',
+            subtitle:
+            'Personalize BlinkVoice to make communication comfortable and accessible.',
+            icon: Icons.tune_rounded,
+          ),
 
-          ListTile(
-            leading: const Icon(Icons.person_outline),
-            title: const Text(
-              'User name (used in emergency SMS)',
+          const _SectionTitle('PROFILE'),
+
+          _sectionCard([
+            _tile(
+              icon: Icons.person_outline_rounded,
+              title: 'Patient name',
+              subtitle: settings.userName.isEmpty
+                  ? 'Add a name'
+                  : settings.userName,
+              onTap: _editName,
             ),
-            subtitle: Text(s.userName),
-            trailing: const Icon(Icons.edit),
-            onTap: _editName,
-          ),
+          ]),
 
-          ListTile(
-            leading: const Icon(Icons.visibility),
-            title: const Text('Recalibrate eyes'),
-            subtitle: Text(
-              s.calibrated
-                  ? 'Threshold ${s.closedThreshold.toStringAsFixed(2)}'
-                  : 'Not calibrated',
+          const _SectionTitle('LANGUAGE & APPEARANCE'),
+
+          _sectionCard([
+            ListTile(
+              contentPadding:
+              const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
+              leading: Container(
+                height: 39,
+                width: 39,
+                decoration: BoxDecoration(
+                  color: _mint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.translate_rounded,
+                  color: _primary,
+                ),
+              ),
+              title: const Text(
+                'App and speech language',
+                style: TextStyle(
+                  color: _primaryDark,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+              subtitle: const Text(
+                'Choose English or Urdu',
+                style: TextStyle(color: _muted, fontSize: 11),
+              ),
+              trailing: DropdownButton<String>(
+                value: language,
+                underline: const SizedBox(),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'en-US',
+                    child: Text('English'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'ur-PK',
+                    child: Text('Urdu'),
+                  ),
+                ],
+                onChanged: (value) async {
+                  if (value == null) return;
+                  setState(() => settings.language = value);
+                  await settings.save();
+                },
+              ),
             ),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CalibrationScreen(),
+            const Divider(height: 1, indent: 65),
+            _tile(
+              icon: Icons.palette_outlined,
+              title: 'Appearance',
+              subtitle: 'Light and Dark mode',
+              trailing: const Text(
+                'Next setup',
+                style: TextStyle(
+                  color: _muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
                 ),
-              );
-            },
-          ),
-
-          _h('SCANNING & BLINK TIMING'),
-
-          _slider(
-            'Scan speed',
-            '${s.scanMs} ms',
-            s.scanMs.toDouble(),
-            800,
-            4000,
-            32,
-                (x) => s.scanMs = x.round(),
-          ),
-
-          _slider(
-            'Deliberate blink min',
-            '${s.selectMinMs} ms',
-            s.selectMinMs.toDouble(),
-            200,
-            800,
-            12,
-                (x) => s.selectMinMs = x.round(),
-          ),
-
-          _slider(
-            'Deliberate blink max',
-            '${s.selectMaxMs} ms',
-            s.selectMaxMs.toDouble(),
-            600,
-            2000,
-            28,
-                (x) => s.selectMaxMs = x.round(),
-          ),
-
-          _slider(
-            'Long closure (BACK) from',
-            '${s.backMs} ms',
-            s.backMs.toDouble(),
-            1000,
-            3000,
-            20,
-                (x) => s.backMs = x.round(),
-          ),
-
-          _slider(
-            'Eye closed threshold',
-            s.closedThreshold.toStringAsFixed(2),
-            s.closedThreshold,
-            0.1,
-            0.8,
-            70,
-                (x) => s.closedThreshold = x,
-          ),
-
-          _h('VOICE'),
-
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: const Text('Language'),
-            trailing: DropdownButton<String>(
-              value: s.language,
-              items: const [
-                DropdownMenuItem(
-                  value: 'en-US',
-                  child: Text('English'),
-                ),
-                DropdownMenuItem(
-                  value: 'hi-IN',
-                  child: Text('Hindi'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value == null) return;
-
-                setState(() {
-                  s.language = value;
-                });
-
-                s.save();
-              },
-            ),
-          ),
-
-          _slider(
-            'Speech speed',
-            s.ttsRate.toStringAsFixed(2),
-            s.ttsRate,
-            0.2,
-            0.9,
-            14,
-                (x) => s.ttsRate = x,
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.volume_up),
-            title: const Text('Test voice'),
-            onTap: () async {
-              final error = await Tts.speak(
-                s.language == 'hi-IN'
-                    ? 'नमस्ते, यह एक परीक्षण है'
-                    : 'Hello, this is a test',
-              );
-
-              if (error != null && mounted) {
+              ),
+              onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(error),
+                  const SnackBar(
+                    content: Text(
+                      'App-wide theme control will be connected with the main theme settings.',
+                    ),
                   ),
                 );
-              }
-            },
-          ),
+              },
+            ),
+          ]),
 
-          _h('EMERGENCY CONTACTS'),
+          const _SectionTitle('BLINK & CALIBRATION'),
 
-          for (int i = 0; i < s.contacts.length; i++)
-            ListTile(
-              leading: const Icon(Icons.person),
-              title: Text(s.contacts[i]['name'] ?? ''),
-              subtitle: Text(s.contacts[i]['phone'] ?? ''),
-              trailing: IconButton(
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: C.red,
+          _sectionCard([
+            _tile(
+              icon: Icons.center_focus_strong_rounded,
+              title: 'Eye calibration',
+              subtitle: settings.calibrated
+                  ? 'Calibrated • Threshold ${settings.closedThreshold.toStringAsFixed(2)}'
+                  : 'Not calibrated yet',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CalibrationScreen(),
+                  ),
+                );
+              },
+            ),
+            const Divider(height: 1, indent: 65),
+            _slider(
+              title: 'Scanning speed',
+              value: '${settings.scanMs} ms',
+              current: settings.scanMs.toDouble(),
+              min: 800,
+              max: 4000,
+              divisions: 32,
+              onChanged: (value) => settings.scanMs = value.round(),
+            ),
+            _slider(
+              title: 'Blink selection minimum',
+              value: '${settings.selectMinMs} ms',
+              current: settings.selectMinMs.toDouble(),
+              min: 200,
+              max: 800,
+              divisions: 12,
+              onChanged: (value) =>
+              settings.selectMinMs = value.round(),
+            ),
+            _slider(
+              title: 'Blink selection maximum',
+              value: '${settings.selectMaxMs} ms',
+              current: settings.selectMaxMs.toDouble(),
+              min: 600,
+              max: 2000,
+              divisions: 28,
+              onChanged: (value) =>
+              settings.selectMaxMs = value.round(),
+            ),
+            _slider(
+              title: 'Long blink / BACK',
+              value: '${settings.backMs} ms',
+              current: settings.backMs.toDouble(),
+              min: 1000,
+              max: 3000,
+              divisions: 20,
+              onChanged: (value) => settings.backMs = value.round(),
+            ),
+            _slider(
+              title: 'Eye closed threshold',
+              value: settings.closedThreshold.toStringAsFixed(2),
+              current: settings.closedThreshold,
+              min: 0.1,
+              max: 0.8,
+              divisions: 70,
+              onChanged: (value) => settings.closedThreshold = value,
+            ),
+          ]),
+
+          const _SectionTitle('VOICE & SPEECH'),
+
+          _sectionCard([
+            _slider(
+              title: 'Speech speed',
+              value: settings.ttsRate.toStringAsFixed(2),
+              current: settings.ttsRate,
+              min: 0.2,
+              max: 0.9,
+              divisions: 14,
+              onChanged: (value) => settings.ttsRate = value,
+            ),
+            const Divider(height: 1, indent: 65),
+            _tile(
+              icon: Icons.record_voice_over_rounded,
+              title: 'Test voice',
+              subtitle: 'Listen to a sample message',
+              trailing: const Icon(
+                Icons.play_circle_outline_rounded,
+                color: _primary,
+              ),
+              onTap: () async {
+                final sample = settings.language == 'ur-PK'
+                    ? 'السلام علیکم، یہ آواز کا ٹیسٹ ہے'
+                    : 'Hello, this is a BlinkVoice speech test.';
+
+                final error = await Tts.speak(sample);
+
+                if (error != null && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(error)),
+                  );
+                }
+              },
+            ),
+          ]),
+
+          const _SectionTitle('CAREGIVER & EMERGENCY'),
+
+          _sectionCard([
+            _tile(
+              icon: Icons.people_alt_outlined,
+              title: 'Caregiver contacts',
+              subtitle: '${settings.contacts.length} saved contact(s)',
+              onTap: _addContact,
+            ),
+            for (int i = 0; i < settings.contacts.length; i++) ...[
+              const Divider(height: 1, indent: 65),
+              ListTile(
+                contentPadding:
+                const EdgeInsets.symmetric(horizontal: 15),
+                leading: const Icon(
+                  Icons.contact_phone_outlined,
+                  color: _primary,
                 ),
-                onPressed: () {
-                  setState(() {
-                    s.contacts.removeAt(i);
-                  });
+                title: Text(
+                  settings.contacts[i]['name'] ?? 'Caregiver',
+                  style: const TextStyle(
+                    color: _primaryDark,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  settings.contacts[i]['phone'] ?? '',
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                  ),
+                ),
+                trailing: IconButton(
+                  onPressed: () async {
+                    setState(() => settings.contacts.removeAt(i));
+                    await settings.save();
+                  },
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: _red,
+                  ),
+                ),
+              ),
+            ],
+            const Divider(height: 1, indent: 65),
+            _tile(
+              icon: Icons.shield_outlined,
+              title: 'Emergency preferences',
+              subtitle:
+              'Manage contacts above. Emergency countdown is 5 seconds.',
+              trailing: const Icon(
+                Icons.info_outline_rounded,
+                color: _muted,
+              ),
+              onTap: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Emergency preferences'),
+                    content: const Text(
+                      'BlinkVoice uses a 5-second cancellation countdown. '
+                          'After activation, it can prepare an SMS with your '
+                          'location. You must press SEND in your Messages app '
+                          'to deliver it.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Got it'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ]),
 
-                  s.save();
-                },
+          const _SectionTitle('QUICK PHRASES'),
+
+          _sectionCard([
+            for (int i = 0; i < settings.phrases.length; i++) ...[
+              ListTile(
+                contentPadding:
+                const EdgeInsets.symmetric(horizontal: 15),
+                leading: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: _primary,
+                ),
+                title: Text(
+                  settings.phrases[i],
+                  style: const TextStyle(
+                    color: _primaryDark,
+                    fontSize: 12,
+                  ),
+                ),
+                trailing: IconButton(
+                  onPressed: () async {
+                    setState(() => settings.phrases.removeAt(i));
+                    await settings.save();
+                  },
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: _red,
+                  ),
+                ),
+              ),
+              if (i != settings.phrases.length - 1)
+                const Divider(height: 1, indent: 65),
+            ],
+            _tile(
+              icon: Icons.add_circle_outline_rounded,
+              title: 'Add a quick phrase',
+              onTap: _addPhrase,
+            ),
+          ]),
+
+          const _SectionTitle('ADVANCED'),
+
+          _sectionCard([
+            SwitchListTile(
+              contentPadding:
+              const EdgeInsets.symmetric(horizontal: 15),
+              secondary: Container(
+                height: 39,
+                width: 39,
+                decoration: BoxDecoration(
+                  color: _mint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.bug_report_outlined,
+                  color: _primary,
+                ),
+              ),
+              title: const Text(
+                'Debug overlay',
+                style: TextStyle(
+                  color: _primaryDark,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: const Text(
+                'Show eye values and test controls',
+                style: TextStyle(color: _muted, fontSize: 11),
+              ),
+              activeThumbColor: _primary,
+              value: settings.debug,
+              onChanged: (value) async {
+                setState(() => settings.debug = value);
+                await settings.save();
+              },
+            ),
+            const Divider(height: 1, indent: 65),
+            _tile(
+              icon: Icons.info_outline_rounded,
+              title: 'About BlinkVoice',
+              subtitle: 'App information and purpose',
+              onTap: () {
+                showAboutDialog(
+                  context: context,
+                  applicationName: 'BlinkVoice',
+                  applicationVersion: '1.0.0',
+                  applicationIcon: const Icon(
+                    Icons.remove_red_eye_rounded,
+                    color: _primary,
+                    size: 36,
+                  ),
+                  children: const [
+                    Text(
+                      'BlinkVoice is an eye-controlled communication '
+                          'application designed to help people with limited '
+                          'physical movement communicate using eye blinks '
+                          'and text-to-speech.',
+                    ),
+                  ],
+                );
+              },
+            ),
+          ]),
+
+          const SizedBox(height: 22),
+          const Center(
+            child: Text(
+              'BlinkVoice  •  Your voice, through your eyes',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _muted,
+                fontSize: 11,
               ),
             ),
-
-          ListTile(
-            leading: const Icon(Icons.add_circle_outline),
-            title: const Text('Add contact'),
-            onTap: _addContact,
           ),
-
-          _h('QUICK PHRASES'),
-
-          for (int i = 0; i < s.phrases.length; i++)
-            ListTile(
-              title: Text(s.phrases[i]),
-              trailing: IconButton(
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: C.red,
-                ),
-                onPressed: () {
-                  setState(() {
-                    s.phrases.removeAt(i);
-                  });
-
-                  s.save();
-                },
-              ),
-            ),
-
-          ListTile(
-            leading: const Icon(Icons.add_circle_outline),
-            title: const Text('Add phrase'),
-            onTap: _addPhrase,
-          ),
-
-          _h('DEVELOPER'),
-
-          SwitchListTile(
-            secondary: const Icon(Icons.bug_report_outlined),
-            title: const Text('Debug overlay'),
-            subtitle: const Text(
-              'Shows eye values, last event and manual SELECT/BACK buttons',
-            ),
-            value: s.debug,
-            onChanged: (value) {
-              setState(() {
-                s.debug = value;
-              });
-
-              s.save();
-            },
-          ),
-
-          const SizedBox(height: 40),
         ],
       ),
     );

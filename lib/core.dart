@@ -10,17 +10,22 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // --------------------------------------------------
-// BLINKVOICE THEME COLORS
+// BLINKVOICE COLORS
 // --------------------------------------------------
 
 class C {
-  static const Color bg = Color(0xFF080A12);
-  static const Color card = Color(0xFF171C2D);
-  static const Color accent = Color(0xFF27DFFF);
-  static const Color purple = Color(0xFF9B5CFF);
-  static const Color amber = Color(0xFFFFC857);
-  static const Color red = Color(0xFFFF5268);
-  static const Color green = Color(0xFF31D69A);
+  static const Color bg = Color(0xFFF6FAF9);
+  static const Color card = Color(0xFFFFFFFF);
+  static const Color accent = Color(0xFF087F73);
+  static const Color purple = Color(0xFF35BFA7);
+  static const Color amber = Color(0xFFD99A32);
+  static const Color red = Color(0xFFD94B55);
+  static const Color green = Color(0xFF219B75);
+
+  static const Color surface = Color(0xFFEDF5F2);
+  static const Color border = Color(0xFFDCEAE5);
+  static const Color text = Color(0xFF173B36);
+  static const Color muted = Color(0xFF71827E);
 }
 
 // --------------------------------------------------
@@ -46,6 +51,8 @@ class AppSettings extends ChangeNotifier {
   double ttsRate = 0.45;
 
   bool debug = false;
+  bool isDarkMode = false;
+
   String userName = 'User';
 
   List<String> phrases = [];
@@ -65,10 +72,6 @@ class AppSettings extends ChangeNotifier {
     'I am hungry',
   ];
 
-  // ------------------------------------------------
-  // LOAD SAVED SETTINGS
-  // ------------------------------------------------
-
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     _p = p;
@@ -85,6 +88,8 @@ class AppSettings extends ChangeNotifier {
     ttsRate = p.getDouble('rate') ?? 0.45;
 
     debug = p.getBool('debug') ?? false;
+    isDarkMode = p.getBool('darkMode') ?? false;
+
     userName = p.getString('name') ?? 'User';
 
     phrases = p.getStringList('phrases') ??
@@ -120,10 +125,6 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ------------------------------------------------
-  // SAVE SETTINGS
-  // ------------------------------------------------
-
   Future<void> save() async {
     final p = _p;
 
@@ -140,6 +141,7 @@ class AppSettings extends ChangeNotifier {
       await p.setDouble('rate', ttsRate);
 
       await p.setBool('debug', debug);
+      await p.setBool('darkMode', isDarkMode);
       await p.setString('name', userName);
 
       await p.setStringList('phrases', phrases);
@@ -150,6 +152,16 @@ class AppSettings extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  Future<void> setDarkMode(bool value) async {
+    isDarkMode = value;
+    await save();
+  }
+
+  Future<void> setLanguage(String value) async {
+    language = value;
+    await save();
   }
 }
 
@@ -175,10 +187,6 @@ class Predictor {
     'leg', 'arm', 'hand', 'eye', 'tea', 'milk', 'juice', 'rice', 'bread',
     'hospital', 'home', 'outside', 'music', 'prayer', 'hello', 'goodbye',
   ];
-
-  // ------------------------------------------------
-  // SUGGEST WORDS
-  // ------------------------------------------------
 
   static List<String> suggest(String text) {
     final s = AppSettings.I;
@@ -224,10 +232,6 @@ class Predictor {
     return list.take(3).toList();
   }
 
-  // ------------------------------------------------
-  // LEARN FROM USER TEXT
-  // ------------------------------------------------
-
   static void learn(String text) {
     final s = AppSettings.I;
 
@@ -242,7 +246,6 @@ class Predictor {
 
       if (i > 0) {
         final key = '${words[i - 1]} ${words[i]}';
-
         s.bigrams[key] = (s.bigrams[key] ?? 0) + 1;
       }
     }
@@ -257,10 +260,6 @@ class Predictor {
 
 class Tts {
   static final FlutterTts _t = FlutterTts();
-
-  // ------------------------------------------------
-  // SPEAK USER TEXT
-  // ------------------------------------------------
 
   static Future<String?> speak(String text) async {
     final s = AppSettings.I;
@@ -279,16 +278,11 @@ class Tts {
       }
 
       await _t.speak(text);
-
       return null;
     } catch (e) {
       return 'Speech error: $e';
     }
   }
-
-  // ------------------------------------------------
-  // SPEAK SHORT SYSTEM CUE
-  // ------------------------------------------------
 
   static Future<void> cue(String text) async {
     try {
@@ -298,10 +292,6 @@ class Tts {
       await _t.speak(text);
     } catch (_) {}
   }
-
-  // ------------------------------------------------
-  // STOP SPEECH
-  // ------------------------------------------------
 
   static Future<void> stop() async {
     try {
@@ -362,15 +352,10 @@ class EyeService extends ChangeNotifier {
 
   final List<DateTime> _longs = [];
 
-  // ------------------------------------------------
-  // INITIALIZE FRONT CAMERA
-  // ------------------------------------------------
-
   Future<void> init() async {
     if (ready || _initializing) return;
 
     _initializing = true;
-
     notifyListeners();
 
     try {
@@ -396,8 +381,7 @@ class EyeService extends ChangeNotifier {
       }
 
       final front = cameras.firstWhere(
-            (camera) =>
-        camera.lensDirection == CameraLensDirection.front,
+            (camera) => camera.lensDirection == CameraLensDirection.front,
         orElse: () => cameras.first,
       );
 
@@ -429,13 +413,8 @@ class EyeService extends ChangeNotifier {
     }
 
     _initializing = false;
-
     notifyListeners();
   }
-
-  // ------------------------------------------------
-  // CONVERT CAMERA FRAME FOR ML KIT
-  // ------------------------------------------------
 
   InputImage? _toInput(CameraImage image) {
     final currentController = controller;
@@ -474,10 +453,6 @@ class EyeService extends ChangeNotifier {
       ),
     );
   }
-
-  // ------------------------------------------------
-  // PROCESS CAMERA FRAME
-  // ------------------------------------------------
 
   Future<void> _onFrame(CameraImage image) async {
     if (_busy) return;
@@ -522,8 +497,7 @@ class EyeService extends ChangeNotifier {
         _recent.removeAt(0);
       }
 
-      openProb =
-          _recent.reduce((a, b) => a + b) / _recent.length;
+      openProb = _recent.reduce((a, b) => a + b) / _recent.length;
 
       faceFound = true;
 
@@ -539,10 +513,6 @@ class EyeService extends ChangeNotifier {
     }
   }
 
-  // ------------------------------------------------
-  // CLASSIFY OPEN AND CLOSED EYES
-  // ------------------------------------------------
-
   void _classify(DateTime now) {
     final settings = AppSettings.I;
 
@@ -557,8 +527,7 @@ class EyeService extends ChangeNotifier {
     }
 
     if (!isClosed && _closeStart != null) {
-      final duration =
-          now.difference(_closeStart!).inMilliseconds;
+      final duration = now.difference(_closeStart!).inMilliseconds;
 
       _closeStart = null;
       closedMs = 0;
@@ -569,24 +538,18 @@ class EyeService extends ChangeNotifier {
     closed = isClosed;
   }
 
-  // ------------------------------------------------
-  // MAP BLINK DURATION TO APP ACTION
-  // ------------------------------------------------
-
   void _emitFor(int milliseconds, DateTime now) {
     final settings = AppSettings.I;
 
     if (milliseconds >= settings.backMs) {
       _longs.removeWhere(
-            (time) =>
-        now.difference(time).inMilliseconds > 5000,
+            (time) => now.difference(time).inMilliseconds > 5000,
       );
 
       _longs.add(now);
 
       if (_longs.length >= 3) {
         _longs.clear();
-
         _fire(BlinkEvent.emergency, milliseconds);
       } else {
         _fire(BlinkEvent.back, milliseconds);
@@ -599,25 +562,34 @@ class EyeService extends ChangeNotifier {
     }
   }
 
-  // ------------------------------------------------
-  // SEND BLINK EVENT
-  // ------------------------------------------------
-
   void _fire(BlinkEvent event, int milliseconds) {
     lastEvent = '${event.name} ($milliseconds ms)';
-
     _events.add(event);
   }
 
-  // ------------------------------------------------
-  // MANUAL DEBUG EVENT
-  // ------------------------------------------------
-
   void inject(BlinkEvent event) {
     lastEvent = '${event.name} (manual)';
-
     _events.add(event);
+    notifyListeners();
+  }
 
+  Future<void> disposeService() async {
+    try {
+      final camera = controller;
+
+      if (camera != null) {
+        if (camera.value.isStreamingImages) {
+          await camera.stopImageStream();
+        }
+
+        await camera.dispose();
+      }
+    } catch (_) {}
+
+    controller = null;
+    ready = false;
+
+    await _detector.close();
     notifyListeners();
   }
 }
@@ -638,22 +610,24 @@ class EyeStatus extends StatelessWidget {
 
         String label;
         Color color;
+        IconData icon;
 
         if (!e.ready) {
-          label = e.error.isEmpty
-              ? 'STARTING CAMERA'
-              : 'CAMERA ERROR';
-
-          color = Colors.grey;
+          label = e.error.isEmpty ? 'STARTING CAMERA' : 'CAMERA ERROR';
+          color = C.muted;
+          icon = Icons.videocam_off_rounded;
         } else if (!e.faceFound) {
           label = 'FACE NOT FOUND';
-          color = Colors.grey;
+          color = C.amber;
+          icon = Icons.face_retouching_off_rounded;
         } else if (e.closed) {
           label = 'EYES CLOSED';
           color = C.red;
+          icon = Icons.visibility_off_rounded;
         } else {
           label = 'EYES OPEN';
           color = C.green;
+          icon = Icons.visibility_rounded;
         }
 
         return Container(
@@ -662,28 +636,24 @@ class EyeStatus extends StatelessWidget {
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.13),
+            color: color.withValues(alpha: 0.09),
             border: Border.all(
-              color: color.withValues(alpha: 0.8),
-              width: 1.5,
+              color: color.withValues(alpha: 0.35),
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.circle,
-                color: color,
-                size: 13,
-              ),
-              const SizedBox(width: 8),
+              Icon(icon, color: color, size: 18),
+              const SizedBox(width: 9),
               Text(
                 label,
                 style: TextStyle(
                   color: color,
                   fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontSize: 13,
+                  letterSpacing: 0.4,
                 ),
               ),
             ],
@@ -714,12 +684,17 @@ class EyePreview extends StatelessWidget {
         final camera = EyeService.I.controller;
 
         if (camera == null || !camera.value.isInitialized) {
-          return SizedBox(
+          return Container(
             width: size,
             height: size,
+            decoration: BoxDecoration(
+              color: C.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: C.border),
+            ),
             child: const Icon(
-              Icons.videocam_off,
-              color: Colors.white38,
+              Icons.videocam_off_rounded,
+              color: C.muted,
               size: 32,
             ),
           );
@@ -732,22 +707,34 @@ class EyePreview extends StatelessWidget {
             width: size,
             height: size,
             child: const Icon(
-              Icons.videocam_off,
-              color: Colors.white38,
+              Icons.videocam_off_rounded,
+              color: C.muted,
             ),
           );
         }
 
-        return ClipOval(
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: previewSize.height,
-                height: previewSize.width,
-                child: CameraPreview(camera),
+        return Container(
+          width: size,
+          height: size,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: C.accent,
+              width: 2,
+            ),
+          ),
+          child: ClipOval(
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: previewSize.height,
+                  height: previewSize.width,
+                  child: CameraPreview(camera),
+                ),
               ),
             ),
           ),
@@ -786,11 +773,9 @@ class DebugOverlay extends StatelessWidget {
           ),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF101827),
+            color: C.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: C.accent.withValues(alpha: 0.35),
-            ),
+            border: Border.all(color: C.border),
           ),
           child: Column(
             children: [
@@ -800,7 +785,7 @@ class DebugOverlay extends StatelessWidget {
                     'closed=${e.closedMs}ms\n'
                     'last: ${e.lastEvent}',
                 style: const TextStyle(
-                  color: Colors.greenAccent,
+                  color: C.text,
                   fontFamily: 'monospace',
                   fontSize: 11,
                   height: 1.6,
