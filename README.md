@@ -1,82 +1,107 @@
 # BlinkVoice 
-### Offline-First Eye Blink Based Communication & Speech Assistance App
+### Eye Blink Based Communication and Speech Assistance Application
 
-BlinkVoice is a Flutter-based Android application designed to help people with limited or no ability to speak communicate through eye-blink interactions.
+BlinkVoice is a Flutter-based Android application designed to help people with speech difficulties communicate using eye-blink interactions.
 
-The application allows users to compose messages, select quick phrases, and convert text into speech using a scanning keyboard and text-to-speech functionality.
+The application provides a blink-based typing system, quick communication phrases, word suggestions, and text-to-speech functionality.
 
-Its main goal is to provide an accessible, user-friendly, and privacy-conscious communication solution with offline-first functionality.
+BlinkVoice aims to make digital communication more accessible through a simple and user-friendly interface.
 
----
+## ✨ Features
 
-## ✨ Key Features
-
-- **Eye Blink Detection:** Uses the front camera and Google ML Kit Face Detection to detect eye movements.
-- **Blink-Based Interaction:** Supports blink-based selection and navigation.
-- **Scanning Keyboard:** Allows users to compose messages using an automatically scanning keyboard.
-- **Text-to-Speech:** Converts written messages into spoken audio.
-- **Quick Phrases:** Provides commonly used communication phrases.
-- **Word Suggestions:** Helps users compose messages more efficiently.
-- **Emergency Assistance:** Provides access to an emergency screen.
-- **User Authentication:** Supports Firebase Authentication.
-- **Guest Mode:** Allows users to access the application without creating an account.
-- **Settings:** Provides controls for blink detection, speech rate, language, and other preferences.
-- **Offline-First Design:** Core communication features are intended to work without an internet connection.
-
----
+- **Eye Blink Detection:** Uses the front camera to detect eye movements.
+- **Blink-Based Typing:** Allows users to interact with a scanning keyboard.
+- **AI Model Integration:** Includes a TensorFlow Lite model asset for blink-related processing.
+- **Text-to-Speech:** Converts composed text into spoken words.
+- **Quick Phrases:** Provides ready-made communication sentences.
+- **Word Suggestions:** Helps users compose messages.
+- **Firebase Authentication:** Supports user authentication.
+- **Firestore Service:** Provides Firebase Firestore integration.
+- **Guest Mode:** Allows access without creating an account.
+- **Emergency Screen:** Provides access to emergency communication.
+- **Customizable Settings:** Includes language, speech, and blink-related settings.
+- **Offline-First Approach:** Designed to support core communication functionality locally.
 
 ## 🛠️ Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| Flutter | Cross-platform application framework |
+| Flutter | Android application development |
 | Dart | Programming language |
 | Firebase Authentication | User authentication |
-| Firebase Core | Firebase integration |
-| Google ML Kit | Face and eye detection |
+| Cloud Firestore | Cloud data storage |
+| Google ML Kit | Face detection |
 | Camera Package | Front-camera access |
-| Flutter TTS | Text-to-speech functionality |
+| TensorFlow Lite | On-device machine learning model |
+| Flutter TTS | Text-to-speech |
 | SharedPreferences | Local settings storage |
 | Android Studio | Development environment |
 
----
+## 📂 Project Structure
 
-## 📱 Application Modules
+```text
+BlinkVoice/
+│
+├── android/
+│
+├── assets/
+│   ├── images/
+│   │   └── logo.png
+│   │
+│   └── models/
+│       └── blinkvoice_final.tflite
+│
+├── lib/
+│   ├── auth_service.dart
+│   ├── auth_ui.dart
+│   ├── bv.dart
+│   ├── core.dart
+│   ├── extras.dart
+│   ├── eye_model_service.dart
+│   ├── firebase_options.dart
+│   ├── firestore_service.dart
+│   ├── main.dart
+│   └── typing.dart
+│
+├── test/
+│
+├── .gitignore
+├── analysis_options.yaml
+├── pubspec.yaml
+└── README.md
+```
 
-1. **Splash Screen** – Displays the application branding.
-2. **Authentication** – Login, signup, and guest access.
-3. **Home Screen** – Provides access to the main communication features.
-4. **Eye Detection** – Detects eye movements through the front camera.
-5. **Typing Screen** – Allows users to compose messages using blink-based scanning.
-6. **Quick Phrases** – Provides ready-made communication sentences.
-7. **Text-to-Speech** – Speaks the composed message.
-8. **Emergency Screen** – Provides quick access to emergency communication.
-9. **Settings Screen** – Allows users to customize application preferences.
+## 📱 Main Application Modules
 
----
+1. **Authentication Module:** Handles login, signup, and guest access.
+2. **Home Screen:** Provides access to the main application features.
+3. **Eye Detection Module:** Processes camera input and detects eye movements.
+4. **Eye Model Service:** Handles the TensorFlow Lite model integration.
+5. **Typing Module:** Provides a scanning keyboard for message composition.
+6. **Quick Phrases:** Provides frequently used communication sentences.
+7. **Speech Module:** Converts text into spoken audio.
+8. **Firestore Service:** Handles Firestore-related operations.
+9. **Settings Module:** Manages user preferences and application settings.
+10. **Emergency Module:** Provides emergency communication access.
 
 ## ⚙️ Requirements
-
-Before running the project, install:
 
 - Flutter SDK
 - Dart SDK
 - Android Studio
 - Android SDK
-- A physical Android device or emulator
-- Internet connection for initial dependency installation and Firebase authentication
+- Android phone or emulator
+- Internet connection for initial setup and Firebase services
 
----
+## 🚀 Installation
 
-## 🚀 Installation & Setup
-
-### 1. Clone the Repository
+### 1. Clone Repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/BlinkVoice.git
+git clone https://github.com/Zara523/BlinkVoice.git
 ```
 
-### 2. Open the Project
+### 2. Open Project Folder
 
 ```bash
 cd BlinkVoice
@@ -88,119 +113,64 @@ cd BlinkVoice
 flutter pub get
 ```
 
-### 4. Configure Firebase
+### 4. Firebase Configuration
 
-This project uses Firebase Authentication.
+BlinkVoice uses Firebase services.
 
-To configure your own Firebase project:
+To configure Firebase for your own environment:
 
-1. Create a project in the Firebase Console.
+1. Create a Firebase project.
 2. Register your Android application.
-3. Use the FlutterFire CLI to configure Firebase.
-4. Generate the required `firebase_options.dart` file.
+3. Configure Firebase using FlutterFire CLI.
+4. Generate your own Firebase configuration.
 
-**Note:** Do not upload private credentials or sensitive configuration files to a public repository.
+Do not publish private credentials or sensitive configuration files.
 
-### 5. Run the Application
+### 5. Run Application
 
 ```bash
 flutter run
 ```
 
----
+## 🔐 Privacy and Offline Support
 
-## 📂 Project Structure
+BlinkVoice follows an offline-first approach.
 
-```text
-blinkvoice/
-│
-├── android/
-├── assets/
-│   └── models/
-│
-├── lib/
-│   ├── main.dart
-│   ├── auth_ui.dart
-│   ├── bv.dart
-│   ├── core.dart
-│   ├── extras.dart
-│   └── typing.dart
-│
-├── test/
-├── pubspec.yaml
-├── analysis_options.yaml
-└── README.md
-```
-
----
-
-## 🔐 Privacy & Offline Support
-
-BlinkVoice follows an offline-first design approach.
-
-- Core communication functionality is designed to work locally.
-- Camera-based eye detection is processed on the device.
+- Camera-based processing is intended to run on the device.
 - User preferences are stored locally.
-- Firebase authentication requires an internet connection.
-- Some device text-to-speech voices may require an initial download or internet connection.
-
----
+- Firebase authentication and cloud services require internet access.
+- Availability of offline speech voices depends on the Android device and installed language packs.
 
 ## 🎯 Project Objectives
 
-- Develop an alternative communication method for people with speech difficulties.
-- Make communication easier through eye-blink interaction.
-- Reduce dependence on physical keyboard input.
-- Provide speech output from typed messages.
-- Build an accessible and simple Android application.
-- Support offline communication wherever possible.
-
----
+- Provide an alternative communication method for people with speech difficulties.
+- Enable communication through eye-blink interaction.
+- Reduce dependency on physical keyboard input.
+- Convert written messages into speech.
+- Improve accessibility through a simple Android interface.
 
 ## 🔮 Future Improvements
 
 - Improved blink detection accuracy.
 - Personalized eye-blink calibration.
-- AI-based blink recognition.
-- Additional languages and voice options.
-- More customizable communication phrases.
-- Improved accessibility and user interface.
-- Advanced emergency communication options.
-
----
-
-## 🖼️ Screenshots
-
-Add your actual application screenshots here:
-
-| Splash Screen | Home Screen |
-|---|---|
-| Add screenshot | Add screenshot |
-
-| Typing Screen | Quick Phrases |
-|---|---|
-| Add screenshot | Add screenshot |
-
----
+- Support for additional languages.
+- More communication phrases.
+- Improved machine learning model.
+- Enhanced accessibility features.
 
 ## ⚠️ Disclaimer
 
-BlinkVoice is an academic software project and a communication assistance prototype. It is not a certified medical device and should not be relied upon as the sole method for emergency communication.
+BlinkVoice is an academic project and communication assistance prototype. It is not a certified medical device and should not be used as the sole method for emergency communication.
+
+## 👨‍💻 Project Information
+
+- **Project:** BlinkVoice
+- **Platform:** Android
+- **Framework:** Flutter
+- **Language:** Dart
+- **Project Type:** Academic Semester Project
 
 ---
 
-## 👨‍💻 Developer
-
-**Project Name:** BlinkVoice  
-**Platform:** Android  
-**Framework:** Flutter  
-**Language:** Dart  
-**Project Type:** Academic Semester Project
-
----
-
-### ⭐ Support
-
-If you find this project interesting, consider giving the repository a star on GitHub!
-
-**BlinkVoice – Giving Communication a New Way.**
+### BlinkVoice
+**Giving Communication a New Way.**
