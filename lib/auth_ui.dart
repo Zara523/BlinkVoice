@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -612,6 +613,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 }
+
 // ==================================================
 // AUTH HEADER
 // ==================================================
@@ -773,7 +775,7 @@ class AuthGate extends StatelessWidget {
 }
 
 // ==================================================
-// LOGIN SCREEN - SIMPLE BLINKVOICE TEXT HEADER
+// LOGIN SCREEN
 // ==================================================
 
 class LoginScreen extends StatefulWidget {
@@ -964,7 +966,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFFFFB),
+      // UPDATED: Login background now matches Signup background.
+      backgroundColor: _bg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 35, 24, 28),
@@ -974,8 +977,6 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 8),
-
-                // Simple header: only BlinkVoice text
                 const Text(
                   'BlinkVoice',
                   textAlign: TextAlign.center,
@@ -986,9 +987,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     letterSpacing: 0.5,
                   ),
                 ),
-
                 const SizedBox(height: 35),
-
                 const Text(
                   'Welcome back',
                   textAlign: TextAlign.center,
@@ -1005,7 +1004,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(color: _muted, fontSize: 14),
                 ),
                 const SizedBox(height: 28),
-
                 AppTextField(
                   controller: _email,
                   label: 'Enter Email',
@@ -1022,7 +1020,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
                 const SizedBox(height: 15),
-
                 AppTextField(
                   controller: _password,
                   label: 'Password',
@@ -1037,7 +1034,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -1052,19 +1048,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 PrimaryButton(
                   label: 'Login',
                   onPressed: _login,
                   loading: _loading,
                 ),
-
                 const SizedBox(height: 22),
                 const OrDivider(text: 'OR'),
                 const SizedBox(height: 18),
-
                 _googleLoading
                     ? const SizedBox(
                   height: _buttonHeight,
@@ -1077,17 +1069,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   leading: const GoogleGlyph(),
                   onPressed: _google,
                 ),
-
                 const SizedBox(height: 12),
-
                 SecondaryButton(
                   label: 'Continue as Guest',
                   icon: Icons.person_outline_rounded,
                   onPressed: _guest,
                 ),
-
                 const SizedBox(height: 22),
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1234,7 +1222,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         style: TextStyle(color: _muted, fontSize: 14),
                       ),
                       const SizedBox(height: 28),
-
                       AppTextField(
                         controller: _name,
                         label: 'Full name',
@@ -1248,7 +1235,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         },
                       ),
                       const SizedBox(height: 15),
-
                       AppTextField(
                         controller: _email,
                         label: 'Email address',
@@ -1265,7 +1251,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         },
                       ),
                       const SizedBox(height: 15),
-
                       AppTextField(
                         controller: _password,
                         label: 'Password',
@@ -1280,7 +1265,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         },
                       ),
                       const SizedBox(height: 15),
-
                       AppTextField(
                         controller: _confirmPassword,
                         label: 'Confirm password',
@@ -1295,19 +1279,15 @@ class _SignupScreenState extends State<SignupScreen> {
                           return null;
                         },
                       ),
-
                       const SizedBox(height: 24),
-
                       PrimaryButton(
                         label: 'Create Account',
                         onPressed: _signup,
                         loading: _loading,
                       ),
-
                       const SizedBox(height: 22),
                       const OrDivider(text: 'OR'),
                       const SizedBox(height: 18),
-
                       _googleLoading
                           ? const SizedBox(
                         height: _buttonHeight,
@@ -1322,9 +1302,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         leading: const GoogleGlyph(),
                         onPressed: _googleSignup,
                       ),
-
                       const SizedBox(height: 22),
-
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

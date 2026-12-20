@@ -1053,6 +1053,10 @@ class EyeStatus extends StatelessWidget {
 // EYE CAMERA PREVIEW
 // --------------------------------------------------
 
+// --------------------------------------------------
+// EYE CAMERA PREVIEW - CIRCULAR DESIGN
+// --------------------------------------------------
+
 class EyePreview extends StatelessWidget {
   const EyePreview({
     super.key,
@@ -1068,13 +1072,14 @@ class EyePreview extends StatelessWidget {
       builder: (context, _) {
         final camera = EyeService.I.controller;
 
+        // Camera unavailable
         if (camera == null || !camera.value.isInitialized) {
           return Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
               color: C.surface,
-              borderRadius: BorderRadius.circular(12),
+              shape: BoxShape.circle,
               border: Border.all(color: C.border),
             ),
             child: const Icon(
@@ -1087,30 +1092,37 @@ class EyePreview extends StatelessWidget {
 
         final previewSize = camera.value.previewSize;
 
+        // Preview unavailable
         if (previewSize == null) {
-          return SizedBox(
+          return Container(
             width: size,
             height: size,
+            decoration: BoxDecoration(
+              color: C.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: C.border),
+            ),
             child: const Icon(
               Icons.videocam_off_rounded,
               color: C.muted,
+              size: 32,
             ),
           );
         }
 
+        // Circular camera preview
         return Container(
           width: size,
           height: size,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            shape: BoxShape.circle,
             border: Border.all(
               color: C.accent,
               width: 2,
             ),
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
+          child: ClipOval(
             child: SizedBox(
               width: size,
               height: size,
@@ -1129,7 +1141,6 @@ class EyePreview extends StatelessWidget {
     );
   }
 }
-
 // --------------------------------------------------
 // DEBUG OVERLAY
 // --------------------------------------------------
