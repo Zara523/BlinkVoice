@@ -41,8 +41,14 @@ Future<void> main() async {
   // Load app settings
   await AppSettings.I.load();
 
-  // Initialize authentication
-  await AuthService.instance.init();
+  // Initialize authentication. Keep the offline app usable if Firebase
+  // is temporarily unavailable or has not been configured on this device.
+  try {
+    await AuthService.instance.init();
+    debugPrint('BlinkVoice authentication initialized.');
+  } catch (e) {
+    debugPrint('Authentication initialization error: $e');
+  }
 
   // Load trained TFLite model
   try {

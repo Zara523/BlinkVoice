@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -78,35 +79,20 @@ class _PageHeader extends StatelessWidget {
 
 class _SectionTitle extends StatelessWidget {
   final String title;
-  final String? trailing;
 
-  const _SectionTitle(this.title, {this.trailing});
+  const _SectionTitle(this.title);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 11, top: 22),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: _primaryDark,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-          ),
-          if (trailing != null)
-            Text(
-              trailing!,
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 11,
-              ),
-            ),
-        ],
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: _primaryDark,
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+        ),
       ),
     );
   }
@@ -140,37 +126,15 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
-  final bool outlined;
-  final Color color;
 
   const _ActionButton({
     required this.label,
     required this.icon,
     required this.onPressed,
-    this.outlined = false,
-    this.color = _primary,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (outlined) {
-      return SizedBox(
-        height: 52,
-        child: OutlinedButton.icon(
-          onPressed: onPressed,
-          icon: Icon(icon),
-          label: Text(label),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: color,
-            side: BorderSide(color: color.withValues(alpha: 0.45)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
-          ),
-        ),
-      );
-    }
-
     return SizedBox(
       height: 52,
       child: FilledButton.icon(
@@ -178,7 +142,7 @@ class _ActionButton extends StatelessWidget {
         icon: Icon(icon),
         label: Text(label),
         style: FilledButton.styleFrom(
-          backgroundColor: color,
+          backgroundColor: _primary,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
@@ -230,7 +194,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
   double get _progress {
     if (phase == 'done') return 1;
     if (phase == 'open') return (4 - left) / 8;
-    if (phase == 'closed') return (4 + 4 - left) / 8;
+    if (phase == 'closed') return (8 - left) / 8;
     return 0;
   }
 
@@ -243,6 +207,15 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
   }
 
   void _start() {
+    if (!EyeService.I.ready) {
+      setState(() {
+        phase = 'fail';
+        message =
+        'Camera is not ready. Please return to the home screen and check camera permission.';
+      });
+      return;
+    }
+
     _timer?.cancel();
     _open.clear();
     _closed.clear();
@@ -253,11 +226,13 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
       message = 'Look at the screen and keep your eyes OPEN.';
     });
 
-    Tts.cue('Look at the screen with your eyes open');
-
     EyeService.I.onSample = (value) {
-      _open.add(value);
+      if (mounted && phase == 'open' && value.isFinite) {
+        _open.add(value.clamp(0.0, 1.0));
+      }
     };
+
+    unawaited(Tts.cue('Look at the screen with your eyes open'));
 
     _runPhase(4, _toClosed);
   }
@@ -291,7 +266,9 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
     if (!mounted) return;
 
     EyeService.I.onSample = (value) {
-      _closed.add(value);
+      if (mounted && phase == 'closed' && value.isFinite) {
+        _closed.add(value.clamp(0.0, 1.0));
+      }
     };
 
     setState(() {
@@ -299,7 +276,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
       message = 'Now close your eyes gently and hold them closed.';
     });
 
-    Tts.cue('Close your eyes now');
+    unawaited(Tts.cue('Close your eyes now'));
     HapticFeedback.mediumImpact();
 
     _runPhase(4, _finish);
@@ -307,15 +284,14 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
 
   Future<void> _finish() async {
     EyeService.I.onSample = null;
-    Tts.cue('Open your eyes');
 
-    if (_open.length < 5 || _closed.length < 3) {
-      if (!mounted) return;
+    if (!mounted) return;
 
+    if (_open.length < 8 || _closed.length < 8) {
       setState(() {
         phase = 'fail';
         message =
-        'We could not collect enough eye data. Check your lighting and camera position, then try again.';
+        'Not enough eye readings were collected. Keep your face visible, improve lighting and try again. Your previous calibration has not been changed.';
       });
       return;
     }
@@ -333,8 +309,21 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
     final closedAverage =
         sortedClosed.take(count).reduce((a, b) => a + b) / count;
 
+    final separation = openAverage - closedAverage;
+
+    if (separation < 0.25 ||
+        openAverage <= closedAverage ||
+        openAverage < 0.30) {
+      setState(() {
+        phase = 'fail';
+        message =
+        'Open-eye and closed-eye readings are too similar. Calibration was NOT saved. Try again with better lighting and keep your face centered.';
+      });
+      return;
+    }
+
     final threshold = ((openAverage + closedAverage) / 2)
-        .clamp(0.15, 0.7)
+        .clamp(0.15, 0.70)
         .toDouble();
 
     final settings = AppSettings.I;
@@ -345,14 +334,13 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
 
     if (!mounted) return;
 
-    final weak = (openAverage - closedAverage) < 0.25;
-
     setState(() {
       phase = 'done';
-      message = weak
-          ? 'Calibration saved, but the difference between open and closed eye readings is small. Try again in better lighting if detection is inaccurate.'
-          : 'Your blink sensitivity has been calibrated successfully.';
+      message =
+      'Your blink sensitivity has been calibrated successfully.';
     });
+
+    unawaited(Tts.cue('Calibration complete'));
   }
 
   String get _phaseTitle {
@@ -411,10 +399,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                 'Help BlinkVoice recognize your natural eye movements accurately.',
                 icon: Icons.remove_red_eye_rounded,
               ),
-
               const SizedBox(height: 22),
-
-              // LARGE CAMERA PREVIEW
               _Panel(
                 padding: const EdgeInsets.all(17),
                 child: Column(
@@ -465,8 +450,6 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                         color: const Color(0xFFF3F8F6),
                         borderRadius: BorderRadius.circular(17),
                       ),
-
-                      // UPDATED CAMERA PREVIEW SIZE
                       child: Column(
                         children: [
                           EyePreview(
@@ -509,10 +492,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 16),
-
-              // INSTRUCTIONS AND COUNTDOWN
               _Panel(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -602,10 +582,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 16),
-
-              // GUIDANCE
               _Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,11 +615,9 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 16),
               const DebugOverlay(),
               const SizedBox(height: 18),
-
               if (!_running)
                 _ActionButton(
                   label: phase == 'idle' ? 'START CALIBRATION' : 'TRY AGAIN',
@@ -688,6 +663,7 @@ class _TipRow extends StatelessWidget {
     );
   }
 }
+
 // ============================================================
 // EMERGENCY SCREEN
 // ============================================================
@@ -702,6 +678,7 @@ class EmergencyScreen extends StatefulWidget {
 class _EmergencyScreenState extends State<EmergencyScreen> {
   int count = 5;
   bool sent = false;
+  bool _sendingSms = false;
   String status = '';
 
   Timer? _countdown;
@@ -768,7 +745,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
       },
     );
 
-    Tts.cue('Emergency! ${AppSettings.I.userName} needs help!');
+    unawaited(Tts.cue('Emergency! ${AppSettings.I.userName} needs help!'));
 
     _voice = Timer.periodic(
       const Duration(seconds: 8),
@@ -810,40 +787,46 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   }
 
   Future<void> _sendSms() async {
-    final contacts = AppSettings.I.contacts;
+    if (_sendingSms) return;
 
-    if (contacts.isEmpty) {
-      if (mounted) {
-        setState(() {
-          status = 'No caregiver saved. Add an emergency contact in Settings.';
-        });
-      }
-      return;
-    }
-
-    final location = await _getLocation();
-
-    final message = location.isEmpty
-        ? _messageBase
-        : '$_messageBase Location: $location';
-
-    final numbers = contacts
-        .map((contact) => contact['phone'] ?? '')
-        .where((number) => number.trim().isNotEmpty)
-        .join(',');
-
-    if (numbers.isEmpty) {
-      if (mounted) {
-        setState(() => status = 'No valid caregiver phone number found.');
-      }
-      return;
-    }
-
-    final uri = Uri.parse(
-      'sms:$numbers?body=${Uri.encodeComponent(message)}',
-    );
+    _sendingSms = true;
 
     try {
+      final contacts = AppSettings.I.contacts;
+
+      if (contacts.isEmpty) {
+        if (mounted) {
+          setState(() {
+            status = 'No caregiver saved. Add an emergency contact in Settings.';
+          });
+        }
+        return;
+      }
+
+      final location = await _getLocation();
+
+      final message = location.isEmpty
+          ? _messageBase
+          : '$_messageBase Location: $location';
+
+      final numbers = contacts
+          .map((contact) => contact['phone'] ?? '')
+          .where((number) => number.trim().isNotEmpty)
+          .join(',');
+
+      if (numbers.isEmpty) {
+        if (mounted) {
+          setState(() => status = 'No valid caregiver phone number found.');
+        }
+        return;
+      }
+
+      final uri = Uri(
+        scheme: 'sms',
+        path: numbers,
+        queryParameters: {'body': message},
+      );
+
       final opened = await launchUrl(uri);
 
       if (!mounted) return;
@@ -859,6 +842,8 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
       if (mounted) {
         setState(() => status = 'Could not open your Messages app.');
       }
+    } finally {
+      _sendingSms = false;
     }
   }
 
@@ -870,7 +855,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
     if (phone.trim().isEmpty) return;
 
     try {
-      await launchUrl(Uri.parse('tel:$phone'));
+      await launchUrl(Uri(scheme: 'tel', path: phone));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1026,7 +1011,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
                     width: double.infinity,
                     height: 52,
                     child: OutlinedButton.icon(
-                      onPressed: _sendSms,
+                      onPressed: _sendingSms ? null : _sendSms,
                       icon: const Icon(
                         Icons.sms_outlined,
                         color: Colors.white,
@@ -1077,21 +1062,22 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 }
 
 // ============================================================
-// CAREGIVER MODE — SEPARATE SCREEN
+// CAREGIVER MODE
 // ============================================================
 
 class CaregiverModeScreen extends StatefulWidget {
   const CaregiverModeScreen({super.key});
 
   @override
-  State<CaregiverModeScreen> createState() => _CaregiverModeScreenState();
+  State<CaregiverModeScreen> createState() =>
+      _CaregiverModeScreenState();
 }
 
 class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
   final settings = AppSettings.I;
 
-  String lastMessage = 'No recent message available.';
-  String connectionMessage =
+  final String lastMessage = 'No recent message available.';
+  final String connectionMessage =
       'Connection status is based on this device session.';
 
   Future<void> _addContact() async {
@@ -1163,7 +1149,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
     if (phone.trim().isEmpty) return;
 
     try {
-      await launchUrl(Uri.parse('tel:$phone'));
+      await launchUrl(Uri(scheme: 'tel', path: phone));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1176,8 +1162,10 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
   Future<void> _sendMessage(String phone, String message) async {
     if (phone.trim().isEmpty) return;
 
-    final uri = Uri.parse(
-      'sms:$phone?body=${Uri.encodeComponent(message)}',
+    final uri = Uri(
+      scheme: 'sms',
+      path: phone,
+      queryParameters: {'body': message},
     );
 
     try {
@@ -1221,10 +1209,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
               'View patient details and access important communication tools.',
               icon: Icons.people_alt_rounded,
             ),
-
             const SizedBox(height: 22),
-
-            // PATIENT PROFILE
             _Panel(
               padding: const EdgeInsets.all(18),
               child: Row(
@@ -1276,9 +1261,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                 ],
               ),
             ),
-
             const _SectionTitle('PATIENT CONNECTION'),
-
             _Panel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1335,9 +1318,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                 ],
               ),
             ),
-
             const _SectionTitle('LAST COMMUNICATION'),
-
             _Panel(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1390,9 +1371,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                 ],
               ),
             ),
-
             const _SectionTitle('EMERGENCY STATUS'),
-
             _Panel(
               child: Row(
                 children: [
@@ -1440,9 +1419,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                 ],
               ),
             ),
-
             const _SectionTitle('CAREGIVER CONTACTS'),
-
             _Panel(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Column(
@@ -1514,9 +1491,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                 ],
               ),
             ),
-
             const _SectionTitle('QUICK PATIENT MESSAGES'),
-
             _Panel(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -1585,9 +1560,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 18),
-
             _ActionButton(
               label: 'CALL PRIMARY CAREGIVER',
               icon: Icons.call_rounded,
@@ -1767,6 +1740,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required int divisions,
     required ValueChanged<double> onChanged,
   }) {
+    final safeMax = max > min ? max : min + 1;
+    final safeValue = current.clamp(min, safeMax).toDouble();
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(15, 10, 15, 8),
       child: Column(
@@ -1795,9 +1771,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           Slider(
-            value: current.clamp(min, max).toDouble(),
+            value: safeValue,
             min: min,
-            max: max,
+            max: safeMax,
             divisions: divisions,
             activeColor: _primary,
             onChanged: (value) {
@@ -1810,9 +1786,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _changeLanguage(String? value) async {
+    if (value == null) return;
+    await settings.setLanguage(value);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _changeAppearance(bool value) async {
+    await settings.setDarkMode(value);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final language = settings.language == 'ur-PK' ? 'ur-PK' : 'en-US';
+
+    final minSelect = settings.selectMinMs.clamp(200, 800);
+    final maxSelect = settings.selectMaxMs.clamp(
+      minSelect + 100,
+      2000,
+    );
+    final backMinimum = (maxSelect + 100).clamp(1000, 4900);
 
     return Scaffold(
       backgroundColor: C.bg,
@@ -1834,9 +1828,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Personalize BlinkVoice to make communication comfortable and accessible.',
             icon: Icons.tune_rounded,
           ),
-
           const _SectionTitle('PROFILE'),
-
           _sectionCard([
             _tile(
               icon: Icons.person_outline_rounded,
@@ -1847,9 +1839,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: _editName,
             ),
           ]),
-
           const _SectionTitle('LANGUAGE & APPEARANCE'),
-
           _sectionCard([
             ListTile(
               contentPadding:
@@ -1891,40 +1881,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Text('Urdu'),
                   ),
                 ],
-                onChanged: (value) async {
-                  if (value == null) return;
-                  setState(() => settings.language = value);
-                  await settings.save();
-                },
+                onChanged: _changeLanguage,
               ),
             ),
             const Divider(height: 1, indent: 65),
-            _tile(
-              icon: Icons.palette_outlined,
-              title: 'Appearance',
-              subtitle: 'Light and Dark mode',
-              trailing: const Text(
-                'Next setup',
+            SwitchListTile(
+              contentPadding:
+              const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
+              secondary: Container(
+                height: 39,
+                width: 39,
+                decoration: BoxDecoration(
+                  color: _mint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  settings.isDarkMode
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  color: _primary,
+                ),
+              ),
+              title: const Text(
+                'Dark mode',
                 style: TextStyle(
-                  color: _muted,
-                  fontSize: 10,
+                  color: _primaryDark,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'App-wide theme control will be connected with the main theme settings.',
-                    ),
-                  ),
-                );
-              },
+              subtitle: Text(
+                settings.isDarkMode
+                    ? 'Dark appearance is selected'
+                    : 'Light appearance is selected',
+                style: const TextStyle(color: _muted, fontSize: 11),
+              ),
+              activeThumbColor: _primary,
+              value: settings.isDarkMode,
+              onChanged: _changeAppearance,
             ),
           ]),
-
           const _SectionTitle('BLINK & CALIBRATION'),
-
           _sectionCard([
             _tile(
               icon: Icons.center_focus_strong_rounded,
@@ -1938,7 +1935,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   MaterialPageRoute(
                     builder: (_) => const CalibrationScreen(),
                   ),
-                );
+                ).then((_) {
+                  if (mounted) setState(() {});
+                });
               },
             ),
             const Divider(height: 1, indent: 65),
@@ -1958,26 +1957,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
               min: 200,
               max: 800,
               divisions: 12,
-              onChanged: (value) =>
-              settings.selectMinMs = value.round(),
+              onChanged: (value) {
+                settings.selectMinMs = value.round();
+                if (settings.selectMinMs >= settings.selectMaxMs) {
+                  settings.selectMaxMs =
+                      (settings.selectMinMs + 100).clamp(300, 2000);
+                }
+                if (settings.backMs <= settings.selectMaxMs) {
+                  settings.backMs = settings.selectMaxMs + 100;
+                }
+              },
             ),
             _slider(
               title: 'Blink selection maximum',
               value: '${settings.selectMaxMs} ms',
               current: settings.selectMaxMs.toDouble(),
-              min: 600,
+              min: (minSelect + 100).toDouble(),
               max: 2000,
-              divisions: 28,
-              onChanged: (value) =>
-              settings.selectMaxMs = value.round(),
+              divisions: 19,
+              onChanged: (value) {
+                settings.selectMaxMs = value.round();
+                if (settings.backMs <= settings.selectMaxMs) {
+                  settings.backMs = settings.selectMaxMs + 100;
+                }
+              },
             ),
             _slider(
               title: 'Long blink / BACK',
               value: '${settings.backMs} ms',
               current: settings.backMs.toDouble(),
-              min: 1000,
-              max: 3000,
-              divisions: 20,
+              min: backMinimum.toDouble(),
+              max: 5000,
+              divisions: 40,
               onChanged: (value) => settings.backMs = value.round(),
             ),
             _slider(
@@ -1990,9 +2001,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (value) => settings.closedThreshold = value,
             ),
           ]),
-
           const _SectionTitle('VOICE & SPEECH'),
-
           _sectionCard([
             _slider(
               title: 'Speech speed',
@@ -2013,23 +2022,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: _primary,
               ),
               onTap: () async {
+                // Capture the messenger before awaiting the TTS operation.
+                final messenger = ScaffoldMessenger.of(context);
+
                 final sample = settings.language == 'ur-PK'
                     ? 'السلام علیکم، یہ آواز کا ٹیسٹ ہے'
                     : 'Hello, this is a BlinkVoice speech test.';
 
                 final error = await Tts.speak(sample);
 
-                if (error != null && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                if (!mounted) return;
+
+                if (error != null) {
+                  messenger.showSnackBar(
                     SnackBar(content: Text(error)),
                   );
                 }
               },
             ),
           ]),
-
           const _SectionTitle('CAREGIVER & EMERGENCY'),
-
           _sectionCard([
             _tile(
               icon: Icons.people_alt_outlined,
@@ -2105,9 +2117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ]),
-
           const _SectionTitle('QUICK PHRASES'),
-
           _sectionCard([
             for (int i = 0; i < settings.phrases.length; i++) ...[
               ListTile(
@@ -2144,9 +2154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: _addPhrase,
             ),
           ]),
-
           const _SectionTitle('ADVANCED'),
-
           _sectionCard([
             SwitchListTile(
               contentPadding:
@@ -2209,7 +2217,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ]),
-
           const SizedBox(height: 22),
           const Center(
             child: Text(

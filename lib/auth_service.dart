@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'firestore_service.dart';
+
 class AuthException implements Exception {
   final String message;
 
@@ -14,7 +16,7 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-// Handles email, Google and offline guest access.
+// Handles email, Google, guest access and Firestore profiles.
 class AuthService {
   AuthService._();
 
@@ -27,6 +29,8 @@ class AuthService {
   final ValueNotifier<bool> onboardingSeen = ValueNotifier(false);
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
+
+  final FirestoreService _firestore = FirestoreService();
 
   User? get currentUser {
     try {
@@ -62,7 +66,8 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
 
     isGuest.value = prefs.getBool(_kGuest) ?? false;
-    onboardingSeen.value = prefs.getBool(_kOnboarded) ?? false;
+    onboardingSeen.value =
+        prefs.getBool(_kOnboarded) ?? false;
   }
 
   Future<void> markOnboardingSeen() async {
@@ -83,6 +88,20 @@ class AuthService {
     }
   }
 
+  // Save authenticated user's profile in Firestore.
+  Future<void> _saveUserToFirestore(User? user) async {
+    if (user == null) return;
+
+    try {
+      await _firestore.createUserProfile(user);
+
+      debugPrint('User profile saved to Firestore!');
+    } catch (e, stackTrace) {
+      debugPrint('Firestore profile save failed: $e');
+      debugPrint('Firestore stack trace: $stackTrace');
+    }
+  }
+
   // Guest access works without Firebase account or internet.
   Future<void> continueAsGuest() async {
     final prefs = await SharedPreferences.getInstance();
@@ -92,6 +111,7 @@ class AuthService {
     isGuest.value = true;
   }
 
+  // Email Login
   Future<void> signInWithEmail(
       String email,
       String password,
@@ -103,9 +123,12 @@ class AuthService {
       );
 
       await _leaveGuest();
+
+      await _saveUserToFirestore(_auth.currentUser);
     });
   }
 
+  // Email Sign Up
   Future<void> signUpWithEmail(
       String name,
       String email,
@@ -122,15 +145,21 @@ class AuthService {
       await credential.user?.reload();
 
       await _leaveGuest();
+
+      await _saveUserToFirestore(_auth.currentUser);
     });
   }
 
-  // Returns false if the user cancels Google sign-in.
+  // Google Sign-in
+  // Returns false if user cancels sign-in.
   Future<bool> signInWithGoogle() async {
     try {
       final account = await GoogleSignIn().signIn();
 
-      if (account == null) return false;
+      if (account == null) {
+        debugPrint('Google Sign-In cancelled by user.');
+        return false;
+      }
 
       final googleAuth = await account.authentication;
 
@@ -143,16 +172,29 @@ class AuthService {
 
       await _leaveGuest();
 
+      await _saveUserToFirestore(_auth.currentUser);
+
+      debugPrint('Google Sign-In successful!');
+
       return true;
+
     } on FirebaseAuthException catch (e) {
+      debugPrint('GOOGLE FIREBASE AUTH ERROR: ${e.code}');
+      debugPrint('ERROR MESSAGE: ${e.message}');
+
       throw AuthException(_message(e));
-    } catch (_) {
+
+    } catch (e, stackTrace) {
+      debugPrint('GOOGLE SIGN IN ERROR: $e');
+      debugPrint('STACK TRACE: $stackTrace');
+
       throw AuthException(
-        'Google sign-in failed. Check your internet and try again.',
+        'Google sign-in failed: $e',
       );
     }
   }
 
+  // Password Reset
   Future<void> sendPasswordReset(String email) {
     return _guard(
           () => _auth.sendPasswordResetEmail(
@@ -161,6 +203,7 @@ class AuthService {
     );
   }
 
+  // Sign Out
   Future<void> signOut() async {
     try {
       await GoogleSignIn().signOut();
@@ -192,7 +235,9 @@ class AuthService {
       await action();
     } on FirebaseAuthException catch (e) {
       throw AuthException(_message(e));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('AUTH ERROR: $e');
+
       throw AuthException(
         'Something went wrong. Please try again.',
       );

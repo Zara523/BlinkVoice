@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -6,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'auth_service.dart';
-import 'bv.dart';
 
 const Color _bg = Color(0xFFF6FAF8);
 const Color _mint = Color(0xFFE5F4EF);
@@ -64,7 +62,7 @@ class PrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: _teal,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: _teal.withOpacity(0.6),
+          disabledBackgroundColor: _teal.withValues(alpha: 0.6),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(_radius),
@@ -307,17 +305,29 @@ class BlinkLogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: _mint,
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: Icon(
-        Icons.visibility_rounded,
-        size: size * 0.58,
-        color: _teal,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Image.asset(
+          'assets/images/logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => Container(
+            color: _mint,
+            alignment: Alignment.center,
+            child: const Text(
+              'BV',
+              style: TextStyle(
+                color: _teal,
+                fontWeight: FontWeight.w900,
+                fontSize: 30,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -398,14 +408,45 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: const Color(0xFFEFFFFB),
       body: Center(
         child: AnimatedBuilder(
           animation: _controller,
-          builder: (_, __) {
+          builder: (context, child) {
             return Opacity(
               opacity: _controller.value.clamp(0.0, 1.0),
-              child: const BlinkLogo(markSize: 90),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'BlinkVoice',
+                    style: TextStyle(
+                      color: Color(0xFF075F57),
+                      fontSize: 36,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Communication made simple.',
+                    style: TextStyle(
+                      color: Color(0xFF71827E),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 42),
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Color(0xFF087F73),
+                    ),
+                  ),
+                ],
+              ),
             );
           },
         ),
@@ -571,9 +612,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 }
-
 // ==================================================
-// AUTH HEADER - ALIGNED LOGIN HEADER
+// AUTH HEADER
 // ==================================================
 
 class AuthDecorativeHeader extends StatelessWidget {
@@ -603,7 +643,7 @@ class AuthDecorativeHeader extends StatelessWidget {
               child: Icon(
                 Icons.eco_rounded,
                 size: 75,
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
               ),
             ),
             Positioned(
@@ -612,7 +652,7 @@ class AuthDecorativeHeader extends StatelessWidget {
               child: Icon(
                 Icons.spa_rounded,
                 size: 72,
-                color: const Color(0xFF78B69A).withOpacity(0.45),
+                color: const Color(0xFF78B69A).withValues(alpha: 0.45),
               ),
             ),
             Positioned(
@@ -621,7 +661,7 @@ class AuthDecorativeHeader extends StatelessWidget {
               child: Icon(
                 Icons.eco_rounded,
                 size: 48,
-                color: Colors.white.withOpacity(0.10),
+                color: Colors.white.withValues(alpha: 0.10),
               ),
             ),
             Positioned(
@@ -630,7 +670,7 @@ class AuthDecorativeHeader extends StatelessWidget {
               child: Icon(
                 Icons.eco_rounded,
                 size: 44,
-                color: const Color(0xFF78B69A).withOpacity(0.28),
+                color: const Color(0xFF78B69A).withValues(alpha: 0.28),
               ),
             ),
             if (onBack != null)
@@ -646,14 +686,26 @@ class AuthDecorativeHeader extends StatelessWidget {
                   ),
                 ),
               ),
-            const Center(
-              child: CircleAvatar(
-                radius: 36,
-                backgroundColor: Color(0x331FFFFFF),
-                child: Icon(
-                  Icons.visibility_rounded,
+            Center(
+              child: Container(
+                width: 78,
+                height: 78,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
                   color: Colors.white,
-                  size: 43,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(17),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.graphic_eq_rounded,
+                      color: _teal,
+                      size: 42,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -721,7 +773,7 @@ class AuthGate extends StatelessWidget {
 }
 
 // ==================================================
-// LOGIN SCREEN
+// LOGIN SCREEN - SIMPLE BLINKVOICE TEXT HEADER
 // ==================================================
 
 class LoginScreen extends StatefulWidget {
@@ -912,135 +964,153 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: const Color(0xFFEFFFFB),
       body: SafeArea(
-        child: Column(
-          children: [
-            const AuthDecorativeHeader(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 25, 24, 28),
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Welcome back',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Color(0xFF285D4E),
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Login to your account',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 14),
-                      ),
-                      const SizedBox(height: 28),
-                      AppTextField(
-                        controller: _email,
-                        label: 'Enter Email',
-                        icon: Icons.mail_outline,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        validator: (value) {
-                          if (value == null ||
-                              !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                  .hasMatch(value.trim())) {
-                            return 'Enter a valid email address';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 15),
-                      AppTextField(
-                        controller: _password,
-                        label: 'Password',
-                        icon: Icons.lock_outline,
-                        isPassword: true,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _login(),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Enter your password';
-                          }
-                          return null;
-                        },
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _forgot,
-                          child: const Text(
-                            'Forgot Password?',
-                            style: TextStyle(
-                              color: _teal,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      PrimaryButton(
-                        label: 'Login',
-                        onPressed: _login,
-                        loading: _loading,
-                      ),
-                      const SizedBox(height: 22),
-                      const OrDivider(text: 'OR'),
-                      const SizedBox(height: 18),
-                      _googleLoading
-                          ? const SizedBox(
-                        height: _buttonHeight,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: _teal,
-                          ),
-                        ),
-                      )
-                          : SecondaryButton(
-                        label: 'Continue with Google',
-                        leading: const GoogleGlyph(),
-                        onPressed: _google,
-                      ),
-                      const SizedBox(height: 12),
-                      SecondaryButton(
-                        label: 'Continue as Guest',
-                        icon: Icons.person_outline_rounded,
-                        onPressed: _guest,
-                      ),
-                      const SizedBox(height: 22),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            "Don't have an account?",
-                            style: TextStyle(color: _muted, fontSize: 13),
-                          ),
-                          TextButton(
-                            onPressed: _openSignup,
-                            child: const Text(
-                              'Sign Up',
-                              style: TextStyle(
-                                color: _teal,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 35, 24, 28),
+          child: Form(
+            key: _form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 8),
+
+                // Simple header: only BlinkVoice text
+                const Text(
+                  'BlinkVoice',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: _tealDark,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
                   ),
                 ),
-              ),
+
+                const SizedBox(height: 35),
+
+                const Text(
+                  'Welcome back',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF285D4E),
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Login to your account',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 14),
+                ),
+                const SizedBox(height: 28),
+
+                AppTextField(
+                  controller: _email,
+                  label: 'Enter Email',
+                  icon: Icons.mail_outline,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null ||
+                        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(value.trim())) {
+                      return 'Enter a valid email address';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 15),
+
+                AppTextField(
+                  controller: _password,
+                  label: 'Password',
+                  icon: Icons.lock_outline,
+                  isPassword: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _login(),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Enter your password';
+                    }
+                    return null;
+                  },
+                ),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _forgot,
+                    child: const Text(
+                      'Forgot Password?',
+                      style: TextStyle(
+                        color: _teal,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                PrimaryButton(
+                  label: 'Login',
+                  onPressed: _login,
+                  loading: _loading,
+                ),
+
+                const SizedBox(height: 22),
+                const OrDivider(text: 'OR'),
+                const SizedBox(height: 18),
+
+                _googleLoading
+                    ? const SizedBox(
+                  height: _buttonHeight,
+                  child: Center(
+                    child: CircularProgressIndicator(color: _teal),
+                  ),
+                )
+                    : SecondaryButton(
+                  label: 'Continue with Google',
+                  leading: const GoogleGlyph(),
+                  onPressed: _google,
+                ),
+
+                const SizedBox(height: 12),
+
+                SecondaryButton(
+                  label: 'Continue as Guest',
+                  icon: Icons.person_outline_rounded,
+                  onPressed: _guest,
+                ),
+
+                const SizedBox(height: 22),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      "Don't have an account?",
+                      style: TextStyle(color: _muted, fontSize: 13),
+                    ),
+                    TextButton(
+                      onPressed: _openSignup,
+                      child: const Text(
+                        'Sign Up',
+                        style: TextStyle(
+                          color: _teal,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1048,7 +1118,7 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 // ==================================================
-// SIGNUP SCREEN - SIMPLE HEADER
+// SIGNUP SCREEN
 // ==================================================
 
 class SignupScreen extends StatefulWidget {
@@ -1164,6 +1234,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         style: TextStyle(color: _muted, fontSize: 14),
                       ),
                       const SizedBox(height: 28),
+
                       AppTextField(
                         controller: _name,
                         label: 'Full name',
@@ -1177,6 +1248,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         },
                       ),
                       const SizedBox(height: 15),
+
                       AppTextField(
                         controller: _email,
                         label: 'Email address',
@@ -1193,6 +1265,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         },
                       ),
                       const SizedBox(height: 15),
+
                       AppTextField(
                         controller: _password,
                         label: 'Password',
@@ -1207,6 +1280,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         },
                       ),
                       const SizedBox(height: 15),
+
                       AppTextField(
                         controller: _confirmPassword,
                         label: 'Confirm password',
@@ -1221,15 +1295,19 @@ class _SignupScreenState extends State<SignupScreen> {
                           return null;
                         },
                       ),
+
                       const SizedBox(height: 24),
+
                       PrimaryButton(
                         label: 'Create Account',
                         onPressed: _signup,
                         loading: _loading,
                       ),
+
                       const SizedBox(height: 22),
                       const OrDivider(text: 'OR'),
                       const SizedBox(height: 18),
+
                       _googleLoading
                           ? const SizedBox(
                         height: _buttonHeight,
@@ -1244,7 +1322,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         leading: const GoogleGlyph(),
                         onPressed: _googleSignup,
                       ),
+
                       const SizedBox(height: 22),
+
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
