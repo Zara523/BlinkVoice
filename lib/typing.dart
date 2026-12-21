@@ -40,6 +40,8 @@ class KeyboardScreen extends StatefulWidget {
 class _KeyboardScreenState extends State<KeyboardScreen> {
   String text = '';
 
+  // level 0 = row scanning
+  // level 1 = item scanning inside selected row
   int level = 0;
   int rowIdx = 0;
   int itemIdx = 0;
@@ -53,16 +55,33 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   Timer? _timer;
   StreamSubscription<BlinkEvent>? _sub;
 
-  List<String> get _suggestions => Predictor.suggest(text);
+  // Suggestions appear only after at least 2 letters.
+  List<String> get _suggestions {
+    if (text.isEmpty || text.endsWith(' ')) {
+      return [];
+    }
 
+    final partial = text.trim().split(RegExp(r'\s+')).last;
+
+    if (partial.length < 2) {
+      return [];
+    }
+
+    return Predictor.suggest(text);
+  }
+
+  // Suggestions are placed AFTER alphabet rows.
+  // This prevents the active alphabet row from shifting
+  // when suggestions appear.
   List<List<String>> get _rows => [
-    if (_suggestions.isNotEmpty) _suggestions,
     ..._letters,
+    if (_suggestions.isNotEmpty) _suggestions,
     _controls,
   ];
 
-  bool get _eyesReady => EyeService.I.faceFound;
+  int get _suggestionRowIndex => _letters.length;
 
+  bool get _eyesReady => EyeService.I.faceFound;
   bool get _eyeClosed => EyeService.I.closed;
 
   @override
@@ -76,7 +95,6 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   @override
   void dispose() {
     _active = false;
-
     _timer?.cancel();
     _sub?.cancel();
 
@@ -121,14 +139,13 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
         rowIdx = 0;
         level = 0;
         itemIdx = 0;
-        _hasScannedRow = true;
+        _hasScannedRow = false;
         _hasScannedItem = false;
         return;
       }
 
       if (level == 0) {
         if (!_hasScannedRow) {
-          rowIdx = 0;
           _hasScannedRow = true;
         } else {
           rowIdx = (rowIdx + 1) % rows.length;
@@ -140,7 +157,6 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
         if (rows[rowIdx].isEmpty) return;
 
         if (!_hasScannedItem) {
-          itemIdx = 0;
           _hasScannedItem = true;
         } else {
           itemIdx = (itemIdx + 1) % rows[rowIdx].length;
@@ -197,16 +213,23 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     }
   }
 
+  // ------------------------------------------------------------
+  // LONG BLINK BACK
+  // ------------------------------------------------------------
+
   void _handleBack() {
     if (!mounted) return;
 
     if (level == 1) {
+      // Return to row scanning.
       setState(() {
         level = 0;
         itemIdx = 0;
         _hasScannedItem = false;
+        _hasScannedRow = true;
       });
     } else {
+      // Delete last character.
       setState(_delete);
     }
   }
@@ -248,6 +271,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       itemIdx = 0;
     }
 
+    // FIRST BLINK: select a row.
     if (level == 0) {
       setState(() {
         rowIdx = rowIdx.clamp(0, rows.length - 1).toInt();
@@ -259,6 +283,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       return;
     }
 
+    // SECOND / NEXT BLINK: select item.
     final selectedRow =
     rowIdx.clamp(0, rows.length - 1).toInt();
 
@@ -272,16 +297,16 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     final selected = selectedItems[selectedIndex];
 
     final isSuggestion =
-        _suggestions.isNotEmpty && selectedRow == 0;
+        _suggestions.isNotEmpty &&
+            selectedRow == _suggestionRowIndex;
 
-    setState(() {
-      level = 0;
-      itemIdx = 0;
-      _hasScannedRow = true;
-      _hasScannedItem = false;
-    });
-
-    await _activate(selected, isSuggestion);
+    await _activate(
+      selected,
+      isSuggestion,
+      selectedRow,
+      selectedIndex,
+      selectedItems.length,
+    );
   }
 
   // ------------------------------------------------------------
@@ -303,22 +328,26 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     final selected = rows[row][item];
 
     final isSuggestion =
-        _suggestions.isNotEmpty && row == 0;
+        _suggestions.isNotEmpty &&
+            row == _suggestionRowIndex;
 
-    setState(() {
-      level = 0;
-      rowIdx = row;
-      itemIdx = 0;
-      _hasScannedRow = true;
-      _hasScannedItem = false;
-    });
-
-    unawaited(_manualActivate(selected, isSuggestion));
+    unawaited(
+      _manualActivate(
+        selected,
+        isSuggestion,
+        row,
+        item,
+        rows[row].length,
+      ),
+    );
   }
 
   Future<void> _manualActivate(
       String selected,
       bool isSuggestion,
+      int row,
+      int item,
+      int rowLength,
       ) async {
     if (_handlingEvent || !_active) return;
 
@@ -326,7 +355,13 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     _timer?.cancel();
 
     try {
-      await _activate(selected, isSuggestion);
+      await _activate(
+        selected,
+        isSuggestion,
+        row,
+        item,
+        rowLength,
+      );
     } catch (e) {
       debugPrint('Manual keyboard selection error: $e');
     } finally {
@@ -351,20 +386,32 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   }
 
   // ------------------------------------------------------------
-  // ACTIVATE LETTER OR CONTROL
+  // ACTIVATE LETTER, SUGGESTION OR CONTROL
   // ------------------------------------------------------------
 
   Future<void> _activate(
       String label,
       bool isSuggestion,
+      int selectedRow,
+      int selectedIndex,
+      int rowLength,
       ) async {
     if (!mounted) return;
 
+    // WORD SUGGESTION SELECTED
     if (isSuggestion) {
       final idx = text.lastIndexOf(' ');
 
       setState(() {
         text = '${text.substring(0, idx + 1)}$label ';
+
+        // Suggestions disappear after completing a word.
+        level = 0;
+        rowIdx = 0;
+        itemIdx = 0;
+
+        _hasScannedRow = false;
+        _hasScannedItem = false;
       });
 
       return;
@@ -374,33 +421,63 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       case 'SPACE':
         setState(() {
           text += ' ';
+          _returnToRowScanning(selectedRow);
         });
         break;
 
       case 'DEL':
-        setState(_delete);
+        setState(() {
+          _delete();
+          _returnToRowScanning(selectedRow);
+        });
         break;
 
       case 'CLEAR':
         setState(() {
           text = '';
+          _returnToRowScanning(0);
         });
         break;
 
       case 'SPEAK':
+        setState(() {
+          _returnToRowScanning(selectedRow);
+        });
         await _speak();
         break;
 
       case 'PHRASES':
+        setState(() {
+          _returnToRowScanning(selectedRow);
+        });
         await _go(const PhrasesScreen());
         break;
 
       default:
+      // LETTER SELECTED:
+      // Stay inside the SAME row and highlight next letter.
         setState(() {
           text += label.toLowerCase();
+
+          level = 1;
+          rowIdx = selectedRow;
+
+          itemIdx = (selectedIndex + 1) % rowLength;
+
+          _hasScannedRow = true;
+          _hasScannedItem = true;
         });
         break;
     }
+  }
+
+  void _returnToRowScanning(int row) {
+    level = 0;
+    rowIdx = row;
+    itemIdx = 0;
+
+    _hasScannedRow = true;
+    _hasScannedItem = false;
   }
 
   // ------------------------------------------------------------
@@ -467,12 +544,8 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                           rowActive && level == 1 && j == itemIdx;
 
                       final isControl = _controls.contains(items[j]);
-
-                      final isPrimaryControl =
-                          items[j] == 'SPEAK';
-
-                      final isDangerControl =
-                          items[j] == 'CLEAR';
+                      final isPrimaryControl = items[j] == 'SPEAK';
+                      final isDangerControl = items[j] == 'CLEAR';
 
                       Color keyColor = Colors.transparent;
                       Color textColor = C.text;
@@ -566,7 +639,6 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // HEADER
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 5, 14, 5),
               child: Row(
@@ -640,7 +712,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                           ? 'Blink detected - scanning paused'
                           : level == 0
                           ? 'Blink to select a row'
-                          : 'Blink to select a letter',
+                          : 'Blink to select the next letter',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -717,9 +789,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    text.isEmpty
-                        ? 'Start typing with blinks...'
-                        : '$text |',
+                    text.isEmpty ? 'Start typing with blinks...' : '$text |',
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -742,7 +812,8 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
                       _keyboardRow(
                         i,
                         rows[i],
-                        _suggestions.isNotEmpty && i == 0,
+                        _suggestions.isNotEmpty &&
+                            i == _suggestionRowIndex,
                       ),
                   ],
                 ),
@@ -786,7 +857,6 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
   ];
 
   bool get _eyesReady => EyeService.I.faceFound;
-
   bool get _eyeClosed => EyeService.I.closed;
 
   @override
@@ -890,6 +960,7 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
       return;
     }
 
+    // Speak selected phrase.
     final error = await Tts.speak(list[i]);
 
     if (error != null && mounted) {
@@ -897,6 +968,9 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
         SnackBar(content: Text(error)),
       );
     }
+
+    // Keep scanning active. The next timer tick moves
+    // the highlight to the next phrase.
   }
 
   // ------------------------------------------------------------

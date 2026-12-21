@@ -48,7 +48,7 @@ class AppSettings extends ChangeNotifier {
 
   int selectMinMs = 400;
   int selectMaxMs = 1400;
-  int backMs = 3000;
+  int backMs = 1500;
   int scanMs = 1500;
 
   String language = 'en-US';
@@ -96,12 +96,9 @@ class AppSettings extends ChangeNotifier {
           (selectMinMs + 500).clamp(300, 2500);
     }
 
-    // BACK duration must be longer than SELECT duration.
-    backMs = (p.getInt('backMs') ?? 3000).clamp(1000, 5000);
-
-    if (backMs <= selectMaxMs) {
-      backMs = (selectMaxMs + 500).clamp(1000, 5000);
-    }
+    // Fixed Long Blink duration.
+    // Old saved 3000 ms setting is no longer used.
+    backMs = 1500;
 
     scanMs = (p.getInt('scanMs') ?? 1500).clamp(900, 5000);
 
@@ -157,7 +154,7 @@ class AppSettings extends ChangeNotifier {
 
       await p.setInt('selMin', selectMinMs);
       await p.setInt('selMax', selectMaxMs);
-      await p.setInt('backMs', backMs);
+      await p.setInt('backMs', 1500);
       await p.setInt('scanMs', scanMs);
 
       await p.setString('lang', language);
@@ -174,6 +171,7 @@ class AppSettings extends ChangeNotifier {
       await p.setString('bg', jsonEncode(bigrams));
     }
 
+    backMs = 1500;
     notifyListeners();
   }
 
@@ -773,7 +771,6 @@ class EyeService extends ChangeNotifier {
       final now = DateTime.now();
 
       if (faces.isEmpty) {
-        // A single missed frame does not mean face lost.
         if (now.difference(_lastFace).inMilliseconds > 900) {
           if (faceFound) {
             faceFound = false;
@@ -801,7 +798,6 @@ class EyeService extends ChangeNotifier {
       _lastFace = now;
       faceFound = true;
 
-      // Reset old blink state when face is detected again.
       if (wasFaceLost) {
         _closeStart = null;
         _recent.clear();
@@ -840,7 +836,6 @@ class EyeService extends ChangeNotifier {
 
       _frameCounter++;
 
-      // TFLite is kept separate from real-time blink selection.
       if (_frameCounter % 8 == 0 && !_aiBusy) {
         unawaited(_runAiEyePrediction(image, face));
       }
@@ -969,9 +964,6 @@ class EyeService extends ChangeNotifier {
 
     aiStatus = 'Camera stopped';
 
-    // Do not close _detector here.
-    // This singleton service may be initialized again.
-
     notifyListeners();
   }
 }
@@ -1050,10 +1042,6 @@ class EyeStatus extends StatelessWidget {
 }
 
 // --------------------------------------------------
-// EYE CAMERA PREVIEW
-// --------------------------------------------------
-
-// --------------------------------------------------
 // EYE CAMERA PREVIEW - CIRCULAR DESIGN
 // --------------------------------------------------
 
@@ -1072,7 +1060,6 @@ class EyePreview extends StatelessWidget {
       builder: (context, _) {
         final camera = EyeService.I.controller;
 
-        // Camera unavailable
         if (camera == null || !camera.value.isInitialized) {
           return Container(
             width: size,
@@ -1092,7 +1079,6 @@ class EyePreview extends StatelessWidget {
 
         final previewSize = camera.value.previewSize;
 
-        // Preview unavailable
         if (previewSize == null) {
           return Container(
             width: size,
@@ -1110,7 +1096,6 @@ class EyePreview extends StatelessWidget {
           );
         }
 
-        // Circular camera preview
         return Container(
           width: size,
           height: size,
@@ -1141,6 +1126,7 @@ class EyePreview extends StatelessWidget {
     );
   }
 }
+
 // --------------------------------------------------
 // DEBUG OVERLAY
 // --------------------------------------------------
