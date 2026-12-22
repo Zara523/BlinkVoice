@@ -13,6 +13,7 @@ import 'bv.dart';
 import 'core.dart';
 import 'extras.dart';
 import 'typing.dart';
+import 'splash_screen.dart';
 
 final EyeModelService eyeModelService = EyeModelService();
 
@@ -178,10 +179,11 @@ class BlinkVoiceApp extends StatelessWidget {
               ? ThemeMode.dark
               : ThemeMode.light,
 
-          // Custom Flutter splash removed.
-          // Android native splash will appear first.
-          home: const AuthGate(
-            home: HomeScreen(),
+          // Custom BlinkVoice splash screen
+          home: const BlinkVoiceSplashScreen(
+            next: AuthGate(
+              home: HomeScreen(),
+            ),
           ),
         );
       },
