@@ -1,4 +1,5 @@
-# BlinkVoice 
+
+# BlinkVoice
 ### Eye Blink Based Communication and Speech Assistance Application
 
 BlinkVoice is a Flutter-based Android application designed to help people with speech difficulties communicate using eye-blink interactions.
@@ -6,6 +7,10 @@ BlinkVoice is a Flutter-based Android application designed to help people with s
 The application provides a blink-based typing system, quick communication phrases, word suggestions, and text-to-speech functionality.
 
 BlinkVoice aims to make digital communication more accessible through a simple and user-friendly interface.
+
+## 📱 Application Splash Screen
+
+![BlinkVoice Splash Screen](assets/images/splash_screen.png)
 
 ## ✨ Features
 
@@ -20,6 +25,7 @@ BlinkVoice aims to make digital communication more accessible through a simple a
 - **Guest Mode:** Allows access without creating an account.
 - **Emergency Screen:** Provides access to emergency communication.
 - **Customizable Settings:** Includes language, speech, and blink-related settings.
+- **Custom Splash Screen:** Displays the BlinkVoice branding when the application starts.
 - **Offline-First Approach:** Designed to support core communication functionality locally.
 
 ## 🛠️ Technologies Used
@@ -46,7 +52,8 @@ BlinkVoice/
 │
 ├── assets/
 │   ├── images/
-│   │   └── logo.png
+│   │   ├── logo.png
+│   │   └── splash_screen.png
 │   │
 │   └── models/
 │       └── blinkvoice_final.tflite
@@ -61,6 +68,7 @@ BlinkVoice/
 │   ├── firebase_options.dart
 │   ├── firestore_service.dart
 │   ├── main.dart
+│   ├── splash_screen.dart
 │   └── typing.dart
 │
 ├── test/
@@ -83,6 +91,7 @@ BlinkVoice/
 8. **Firestore Service:** Handles Firestore-related operations.
 9. **Settings Module:** Manages user preferences and application settings.
 10. **Emergency Module:** Provides emergency communication access.
+11. **Splash Screen Module:** Displays the custom BlinkVoice startup screen.
 
 ## ⚙️ Requirements
 
