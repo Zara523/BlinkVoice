@@ -8,10 +8,6 @@ The application provides a blink-based typing system, quick communication phrase
 
 BlinkVoice aims to make digital communication more accessible through a simple and user-friendly interface.
 
-## 📱 Application Splash Screen
-
-![BlinkVoice Splash Screen](assets/images/splash_screen.png)
-
 ## ✨ Features
 
 - **Eye Blink Detection:** Uses the front camera to detect eye movements.
