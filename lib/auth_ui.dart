@@ -7,17 +7,35 @@ import 'package:flutter/material.dart';
 
 import 'auth_service.dart';
 
-const Color _bg = Color(0xFFF6FAF8);
-const Color _mint = Color(0xFFE5F4EF);
 const Color _teal = Color(0xFF087F73);
 const Color _tealDark = Color(0xFF075F57);
-const Color _text = Color(0xFF183B36);
-const Color _muted = Color(0xFF71827E);
+const Color _mint = Color(0xFFE5F4EF);
 const Color _border = Color(0xFFDCEAE5);
-const Color _white = Colors.white;
-
+const Color _muted = Color(0xFF71827E);
 const double _radius = 16;
 const double _buttonHeight = 56;
+
+// ==================================================
+// THEME COLORS
+// ==================================================
+
+Color _pageBg(BuildContext context) =>
+    Theme.of(context).scaffoldBackgroundColor;
+
+Color _surface(BuildContext context) =>
+    Theme.of(context).colorScheme.surface;
+
+Color _textColor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface;
+
+Color _mutedColor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurfaceVariant;
+
+Color _borderColor(BuildContext context) =>
+    Theme.of(context).colorScheme.outlineVariant;
+
+Color _softSurface(BuildContext context) =>
+    Theme.of(context).colorScheme.surfaceContainerHighest;
 
 // ==================================================
 // SHARED HELPERS
@@ -119,9 +137,9 @@ class SecondaryButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: _text,
-          backgroundColor: _white,
-          side: const BorderSide(color: _border),
+          foregroundColor: _textColor(context),
+          backgroundColor: _surface(context),
+          side: BorderSide(color: _borderColor(context)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(_radius),
           ),
@@ -181,26 +199,33 @@ class OrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final muted = _mutedColor(context);
+    final border = _borderColor(context);
+
     return Row(
       children: [
-        const Expanded(child: Divider(color: _border)),
+        Expanded(child: Divider(color: border)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Text(
             text,
-            style: const TextStyle(
-              color: _muted,
+            style: TextStyle(
+              color: muted,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 1,
             ),
           ),
         ),
-        const Expanded(child: Divider(color: _border)),
+        Expanded(child: Divider(color: border)),
       ],
     );
   }
 }
+
+// ==================================================
+// APP TEXT FIELD - UPDATED LEFT ALIGNMENT
+// ==================================================
 
 class AppTextField extends StatefulWidget {
   final TextEditingController controller;
@@ -235,20 +260,26 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final text = _textColor(context);
+    final muted = _mutedColor(context);
+    final border = _borderColor(context);
+
     return TextFormField(
       controller: widget.controller,
+      textAlign: TextAlign.start,
+      textDirection: TextDirection.ltr,
       obscureText: widget.isPassword && _hidden,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       validator: widget.validator,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onSubmitted,
-      style: const TextStyle(color: _text, fontSize: 16),
+      style: TextStyle(color: text, fontSize: 16),
       cursorColor: _teal,
       decoration: InputDecoration(
         labelText: widget.label,
-        labelStyle: const TextStyle(color: _muted),
-        prefixIcon: Icon(widget.icon, color: _teal),
+        labelStyle: TextStyle(color: muted),
+        prefixIcon: Icon(widget.icon, color: _teal, size: 21),
         suffixIcon: widget.isPassword
             ? IconButton(
           tooltip: _hidden ? 'Show password' : 'Hide password',
@@ -256,24 +287,24 @@ class _AppTextFieldState extends State<AppTextField> {
             _hidden
                 ? Icons.visibility_outlined
                 : Icons.visibility_off_outlined,
-            color: _muted,
+            color: muted,
           ),
           onPressed: () => setState(() => _hidden = !_hidden),
         )
             : null,
         filled: true,
-        fillColor: _white,
+        fillColor: _surface(context),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 19,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_radius),
-          borderSide: const BorderSide(color: _border),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_radius),
-          borderSide: const BorderSide(color: _border),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_radius),
@@ -317,7 +348,7 @@ class BlinkLogoMark extends StatelessWidget {
           height: size,
           fit: BoxFit.contain,
           errorBuilder: (_, _, _) => Container(
-            color: _mint,
+            color: _softSurface(context),
             alignment: Alignment.center,
             child: const Text(
               'BV',
@@ -351,10 +382,10 @@ class BlinkLogo extends StatelessWidget {
       children: [
         BlinkLogoMark(size: markSize),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'BlinkVoice',
           style: TextStyle(
-            color: _text,
+            color: _textColor(context),
             fontWeight: FontWeight.w800,
             fontSize: 25,
           ),
@@ -408,8 +439,11 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final text = _textColor(context);
+    final muted = _mutedColor(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFEFFFFB),
+      backgroundColor: _pageBg(context),
       body: Center(
         child: AnimatedBuilder(
           animation: _controller,
@@ -419,20 +453,20 @@ class _SplashScreenState extends State<SplashScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'BlinkVoice',
                     style: TextStyle(
-                      color: Color(0xFF075F57),
+                      color: text,
                       fontSize: 36,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Communication made simple.',
                     style: TextStyle(
-                      color: Color(0xFF71827E),
+                      color: muted,
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                     ),
@@ -443,7 +477,7 @@ class _SplashScreenState extends State<SplashScreen>
                     height: 28,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: Color(0xFF087F73),
+                      color: _teal,
                     ),
                   ),
                 ],
@@ -510,9 +544,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final last = _index == _slides.length - 1;
+    final text = _textColor(context);
+    final muted = _mutedColor(context);
+    final border = _borderColor(context);
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: _pageBg(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -520,7 +557,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: last ? null : _finish,
-                child: const Text('Skip', style: TextStyle(color: _muted)),
+                child: Text(
+                  'Skip',
+                  style: TextStyle(color: muted),
+                ),
               ),
             ),
             Expanded(
@@ -539,8 +579,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Container(
                           height: 155,
                           width: 155,
-                          decoration: const BoxDecoration(
-                            color: _mint,
+                          decoration: BoxDecoration(
+                            color: _softSurface(context),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -553,8 +593,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           slide.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: _text,
+                          style: TextStyle(
+                            color: text,
                             fontSize: 27,
                             fontWeight: FontWeight.w800,
                           ),
@@ -563,8 +603,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           slide.body,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: _muted,
+                          style: TextStyle(
+                            color: muted,
                             fontSize: 16,
                             height: 1.5,
                           ),
@@ -585,7 +625,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   height: 8,
                   width: i == _index ? 25 : 8,
                   decoration: BoxDecoration(
-                    color: i == _index ? _teal : _border,
+                    color: i == _index ? _teal : border,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -749,9 +789,9 @@ class AuthGate extends StatelessWidget {
           stream: AuthService.instance.authChanges,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Scaffold(
-                backgroundColor: _bg,
-                body: Center(
+              return Scaffold(
+                backgroundColor: _pageBg(context),
+                body: const Center(
                   child: CircularProgressIndicator(color: _teal),
                 ),
               );
@@ -882,9 +922,10 @@ class _LoginScreenState extends State<LoginScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      backgroundColor: _surface(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        side: BorderSide(color: _borderColor(context)),
       ),
       builder: (ctx) {
         return Padding(
@@ -898,18 +939,18 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Reset password',
                 style: TextStyle(
-                  color: _text,
+                  color: _textColor(ctx),
                   fontSize: 23,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Enter your email address.',
-                style: TextStyle(color: _muted),
+                style: TextStyle(color: _mutedColor(ctx)),
               ),
               const SizedBox(height: 20),
               AppTextField(
@@ -965,9 +1006,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final text = _textColor(context);
+    final muted = _mutedColor(context);
+
     return Scaffold(
-      // UPDATED: Login background now matches Signup background.
-      backgroundColor: _bg,
+      backgroundColor: _pageBg(context),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 35, 24, 28),
@@ -977,31 +1020,31 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'BlinkVoice',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _tealDark,
+                    color: text,
                     fontSize: 30,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
                   ),
                 ),
                 const SizedBox(height: 35),
-                const Text(
+                Text(
                   'Welcome back',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF285D4E),
+                    color: text,
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Login to your account',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, fontSize: 14),
+                  style: TextStyle(color: muted, fontSize: 14),
                 ),
                 const SizedBox(height: 28),
                 AppTextField(
@@ -1079,9 +1122,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       "Don't have an account?",
-                      style: TextStyle(color: _muted, fontSize: 13),
+                      style: TextStyle(color: muted, fontSize: 13),
                     ),
                     TextButton(
                       onPressed: _openSignup,
@@ -1180,8 +1223,11 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final muted = _mutedColor(context);
+    final text = _textColor(context);
+
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: _pageBg(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -1206,20 +1252,20 @@ class _SignupScreenState extends State<SignupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'Create Account',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Color(0xFF285D4E),
+                          color: text,
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Create your account to get started',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: _muted, fontSize: 14),
+                        style: TextStyle(color: muted, fontSize: 14),
                       ),
                       const SizedBox(height: 28),
                       AppTextField(
@@ -1306,9 +1352,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
+                          Text(
                             'Already have an account?',
-                            style: TextStyle(color: _muted, fontSize: 13),
+                            style: TextStyle(color: muted, fontSize: 13),
                           ),
                           TextButton(
                             onPressed: () => Navigator.of(context).pop(),

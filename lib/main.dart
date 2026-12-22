@@ -4,8 +4,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'eye_model_service.dart';
 
+import 'eye_model_service.dart';
 import 'firebase_options.dart';
 import 'auth_service.dart';
 import 'auth_ui.dart';
@@ -13,6 +13,7 @@ import 'bv.dart';
 import 'core.dart';
 import 'extras.dart';
 import 'typing.dart';
+
 final EyeModelService eyeModelService = EyeModelService();
 
 // --------------------------------------------------------------
@@ -41,8 +42,7 @@ Future<void> main() async {
   // Load app settings
   await AppSettings.I.load();
 
-  // Initialize authentication. Keep the offline app usable if Firebase
-  // is temporarily unavailable or has not been configured on this device.
+  // Initialize authentication
   try {
     await AuthService.instance.init();
     debugPrint('BlinkVoice authentication initialized.');
@@ -53,13 +53,11 @@ Future<void> main() async {
   // Load trained TFLite model
   try {
     await eyeModelService.loadModel();
-
     debugPrint('BlinkVoice AI Model is ready!');
   } catch (e) {
     debugPrint('BlinkVoice AI Model Error: $e');
   }
 
-  // Start application
   runApp(const BlinkVoiceApp());
 }
 
@@ -179,10 +177,11 @@ class BlinkVoiceApp extends StatelessWidget {
           themeMode: AppSettings.I.isDarkMode
               ? ThemeMode.dark
               : ThemeMode.light,
-          home: const SplashScreen(
-            next: AuthGate(
-              home: HomeScreen(),
-            ),
+
+          // Custom Flutter splash removed.
+          // Android native splash will appear first.
+          home: const AuthGate(
+            home: HomeScreen(),
           ),
         );
       },
@@ -248,9 +247,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showProfile() {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(26),
@@ -269,24 +271,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: BV.border,
+                    color: colors.outlineVariant,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 const SizedBox(height: 22),
                 CircleAvatar(
                   radius: 32,
-                  backgroundColor: BV.mint,
-                  child: const Icon(
+                  backgroundColor: colors.primaryContainer,
+                  child: Icon(
                     Icons.person_rounded,
                     size: 34,
-                    color: BV.purple,
+                    color: colors.primary,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   name.isEmpty ? 'BlinkVoice User' : name,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -320,24 +322,26 @@ class _HomeScreenState extends State<HomeScreen> {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
-    Color color = BV.purple,
+    Color? color,
   }) {
+    final theme = Theme.of(context);
+    final effectiveColor = color ?? theme.colorScheme.primary;
+    final textColor = color ?? theme.colorScheme.onSurface;
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-      leading: Icon(icon, color: color),
+      leading: Icon(icon, color: effectiveColor),
       title: Text(
         title,
         style: TextStyle(
-          color: color == BV.red
-              ? BV.red
-              : Theme.of(context).colorScheme.onSurface,
+          color: textColor,
           fontWeight: FontWeight.w600,
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.arrow_forward_ios_rounded,
         size: 15,
-        color: BV.muted,
+        color: theme.colorScheme.onSurfaceVariant,
       ),
       onTap: onTap,
     );
@@ -346,9 +350,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final userName = AppSettings.I.userName.trim();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final accentSoft = isDark
+        ? const Color(0xFF244A42)
+        : BV.mint;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -363,33 +374,32 @@ class _HomeScreenState extends State<HomeScreen> {
                     height: 46,
                     width: 46,
                     decoration: BoxDecoration(
-                      color: BV.mint,
+                      color: accentSoft,
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.remove_red_eye_rounded,
-                      color: BV.purple,
+                      color: colors.primary,
                       size: 27,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'BlinkVoice',
                           style: TextStyle(
-                            color: BV.purpleDark,
+                            color: colors.primary,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        SizedBox(height: 2),
                         Text(
                           'Your voice, through your eyes',
                           style: TextStyle(
-                            color: BV.muted,
+                            color: colors.onSurfaceVariant,
                             fontSize: 11,
                           ),
                         ),
@@ -399,8 +409,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   IconButton(
                     onPressed: _showProfile,
                     style: IconButton.styleFrom(
-                      backgroundColor: BV.mint,
-                      foregroundColor: BV.purple,
+                      backgroundColor: accentSoft,
+                      foregroundColor: colors.primary,
                     ),
                     icon: const Icon(Icons.person_outline_rounded),
                   ),
@@ -412,16 +422,16 @@ class _HomeScreenState extends State<HomeScreen> {
               // GREETING
               Text(
                 'Hello${userName.isNotEmpty ? ', $userName' : ''}!',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 5),
               Text(
                 'Ready to communicate today?',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
 
@@ -432,21 +442,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(17),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: Theme.of(context).dividerColor,
+                    color: colors.outlineVariant,
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Eye Detection',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: BV.purpleDark,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -458,12 +468,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 14),
                     const Center(child: EyeStatus()),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Keep your face in front of the camera '
                           'for accurate blink detection.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: BV.muted,
+                        color: colors.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -475,7 +485,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               // MAIN COMMUNICATION BUTTON
               Material(
-                color: BV.purple,
+                color: colors.primary,
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -537,8 +547,9 @@ class _HomeScreenState extends State<HomeScreen> {
               // QUICK ACCESS
               Text(
                 'Quick Access',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 13),
@@ -576,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: Icons.support_agent_rounded,
                       title: 'Caregiver',
                       subtitle: 'Patient support',
-                      color: BV.purple,
+                      color: colors.primary,
                       onTap: () => _open(const CaregiverModeScreen()),
                     ),
                   ),
@@ -606,23 +617,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: BV.mint,
+                      color: accentSoft,
                       borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: colors.outlineVariant,
+                      ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.info_outline_rounded,
-                          color: BV.purple,
+                          color: colors.primary,
                           size: 20,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'You are using BlinkVoice as a guest.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: BV.purpleDark,
+                              color: colors.onSurface,
                             ),
                           ),
                         ),
@@ -683,8 +697,11 @@ class _HomeScreenState extends State<HomeScreen> {
     required Color color,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Material(
-      color: Theme.of(context).cardColor,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(17),
       child: InkWell(
         borderRadius: BorderRadius.circular(17),
@@ -697,7 +714,7 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
             border: Border.all(
-              color: Theme.of(context).dividerColor,
+              color: colors.outlineVariant,
             ),
           ),
           child: Column(
@@ -714,17 +731,19 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 10),
               Text(
                 title,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                style: theme.textTheme.bodySmall?.copyWith(
                   fontSize: 10,
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ],

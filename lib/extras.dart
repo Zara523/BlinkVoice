@@ -9,15 +9,27 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core.dart';
 
 // ============================================================
-// SHARED DESIGN SYSTEM
+// SHARED DESIGN SYSTEM - THEME AWARE
 // ============================================================
 
-const Color _primary = Color(0xFF087F73);
-const Color _primaryDark = Color(0xFF06665D);
-const Color _mint = Color(0xFFE2F4EF);
-const Color _surface = Color(0xFFFFFFFF);
-const Color _border = Color(0xFFDCEAE5);
-const Color _muted = Color(0xFF71827E);
+Color _primary(BuildContext context) =>
+    Theme.of(context).colorScheme.primary;
+
+Color _primaryDark(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface;
+
+Color _mint(BuildContext context) =>
+    Theme.of(context).colorScheme.primaryContainer;
+
+Color _surface(BuildContext context) =>
+    Theme.of(context).colorScheme.surface;
+
+Color _border(BuildContext context) =>
+    Theme.of(context).colorScheme.outlineVariant;
+
+Color _muted(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurfaceVariant;
+
 const Color _red = Color(0xFFD94B55);
 const Color _amber = Color(0xFFD99A32);
 const Color _green = Color(0xFF219B75);
@@ -35,6 +47,10 @@ class _PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = _primary(context);
+    final dark = _primaryDark(context);
+    final muted = _muted(context);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -42,10 +58,10 @@ class _PageHeader extends StatelessWidget {
           height: 48,
           width: 48,
           decoration: BoxDecoration(
-            color: _mint,
+            color: _mint(context),
             borderRadius: BorderRadius.circular(15),
           ),
-          child: Icon(icon, color: _primary, size: 25),
+          child: Icon(icon, color: primary, size: 25),
         ),
         const SizedBox(width: 13),
         Expanded(
@@ -54,8 +70,8 @@ class _PageHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: _primaryDark,
+                style: TextStyle(
+                  color: dark,
                   fontSize: 23,
                   fontWeight: FontWeight.bold,
                 ),
@@ -63,8 +79,8 @@ class _PageHeader extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  color: _muted,
+                style: TextStyle(
+                  color: muted,
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -88,8 +104,8 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 11, top: 22),
       child: Text(
         title,
-        style: const TextStyle(
-          color: _primaryDark,
+        style: TextStyle(
+          color: _primaryDark(context),
           fontWeight: FontWeight.bold,
           fontSize: 15,
         ),
@@ -113,9 +129,9 @@ class _Panel extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: _surface,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: _border),
+        border: Border.all(color: _border(context)),
       ),
       child: child,
     );
@@ -142,7 +158,7 @@ class _ActionButton extends StatelessWidget {
         icon: Icon(icon),
         label: Text(label),
         style: FilledButton.styleFrom(
-          backgroundColor: _primary,
+          backgroundColor: _primary(context),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
@@ -187,7 +203,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
       case 'fail':
         return _amber;
       default:
-        return _primary;
+        return Theme.of(context).colorScheme.primary;
     }
   }
 
@@ -375,15 +391,21 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = _primaryDark(context);
+    final muted = _muted(context);
+    final primary = _primary(context);
+    final mint = _mint(context);
+    final page = Theme.of(context).scaffoldBackgroundColor;
+
     return Scaffold(
-      backgroundColor: C.bg,
+      backgroundColor: page,
       appBar: AppBar(
         title: const Text(
           'Eye Calibration',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: C.bg,
-        foregroundColor: C.text,
+        backgroundColor: page,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: SafeArea(
@@ -406,11 +428,11 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Live eye preview',
                             style: TextStyle(
-                              color: _primaryDark,
+                              color: dark,
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
                             ),
@@ -422,17 +444,16 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: _mint,
+                            color: mint,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Row(
-                            children: [
+                          child: Row(
+                            children: const [
                               Icon(Icons.circle, size: 7, color: _green),
                               SizedBox(width: 6),
                               Text(
                                 'Camera',
                                 style: TextStyle(
-                                  color: _primaryDark,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -447,7 +468,9 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF3F8F6),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(17),
                       ),
                       child: Column(
@@ -466,7 +489,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                       child: LinearProgressIndicator(
                         value: _progress,
                         minHeight: 8,
-                        backgroundColor: _mint,
+                        backgroundColor: mint,
                         valueColor:
                         AlwaysStoppedAnimation<Color>(_phaseColor),
                       ),
@@ -475,14 +498,14 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Calibration progress',
-                          style: TextStyle(color: _muted, fontSize: 11),
+                          style: TextStyle(color: muted, fontSize: 11),
                         ),
                         Text(
                           '${(_progress * 100).round()}%',
-                          style: const TextStyle(
-                            color: _primary,
+                          style: TextStyle(
+                            color: primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
                           ),
@@ -524,8 +547,8 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: C.text,
+                      style: TextStyle(
+                        color: dark,
                         fontSize: 13,
                         height: 1.55,
                       ),
@@ -540,10 +563,10 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const Text(
+                      Text(
                         'SECONDS',
                         style: TextStyle(
-                          color: _muted,
+                          color: muted,
                           fontSize: 10,
                           letterSpacing: 2,
                           fontWeight: FontWeight.bold,
@@ -555,7 +578,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                       Container(
                         padding: const EdgeInsets.all(13),
                         decoration: BoxDecoration(
-                          color: _mint,
+                          color: mint,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Row(
@@ -568,8 +591,8 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                             Expanded(
                               child: Text(
                                 'Sensitivity threshold: ${AppSettings.I.closedThreshold.toStringAsFixed(2)}',
-                                style: const TextStyle(
-                                  color: _primaryDark,
+                                style: TextStyle(
+                                  color: dark,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 12,
                                 ),
@@ -586,29 +609,29 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
               _Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
                       'Before you begin',
                       style: TextStyle(
-                        color: _primaryDark,
+                        color: dark,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
                     ),
-                    SizedBox(height: 12),
-                    _TipRow(
+                    const SizedBox(height: 12),
+                    const _TipRow(
                       icon: Icons.phone_android_rounded,
                       text: 'Keep your phone steady at eye level.',
                     ),
-                    _TipRow(
+                    const _TipRow(
                       icon: Icons.light_mode_outlined,
                       text: 'Sit in a well-lit environment.',
                     ),
-                    _TipRow(
+                    const _TipRow(
                       icon: Icons.face_retouching_natural,
                       text: 'Keep your face visible in the camera.',
                     ),
-                    _TipRow(
+                    const _TipRow(
                       icon: Icons.accessibility_new_rounded,
                       text: 'Blink naturally. Do not strain your eyes.',
                     ),
@@ -646,13 +669,13 @@ class _TipRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 11),
       child: Row(
         children: [
-          Icon(icon, size: 19, color: _primary),
+          Icon(icon, size: 19, color: _primary(context)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
-                color: _muted,
+              style: TextStyle(
+                color: _muted(context),
                 fontSize: 12,
                 height: 1.4,
               ),
@@ -876,6 +899,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Emergency screen deliberately stays red in both themes.
       backgroundColor: const Color(0xFF3B0A0A),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -1188,15 +1212,20 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
 
     final primaryContact = contacts.isEmpty ? null : contacts.first;
 
+    final dark = _primaryDark(context);
+    final muted = _muted(context);
+    final primary = _primary(context);
+    final mint = _mint(context);
+
     return Scaffold(
-      backgroundColor: C.bg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(
           'Caregiver Mode',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: C.bg,
-        foregroundColor: C.text,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: dark,
         elevation: 0,
       ),
       body: SafeArea(
@@ -1218,12 +1247,12 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     height: 58,
                     width: 58,
                     decoration: BoxDecoration(
-                      color: _mint,
+                      color: mint,
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.person_rounded,
-                      color: _primary,
+                      color: primary,
                       size: 31,
                     ),
                   ),
@@ -1232,10 +1261,10 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'PATIENT PROFILE',
                           style: TextStyle(
-                            color: _muted,
+                            color: muted,
                             fontSize: 10,
                             letterSpacing: 1.1,
                             fontWeight: FontWeight.bold,
@@ -1244,16 +1273,16 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                         const SizedBox(height: 5),
                         Text(
                           patientName,
-                          style: const TextStyle(
-                            color: _primaryDark,
+                          style: TextStyle(
+                            color: dark,
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 3),
-                        const Text(
+                        Text(
                           'BlinkVoice user',
-                          style: TextStyle(color: _muted, fontSize: 12),
+                          style: TextStyle(color: muted, fontSize: 12),
                         ),
                       ],
                     ),
@@ -1277,11 +1306,11 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                         ),
                       ),
                       const SizedBox(width: 9),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'This device session',
                           style: TextStyle(
-                            color: _primaryDark,
+                            color: dark,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
@@ -1300,17 +1329,17 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                   const SizedBox(height: 9),
                   Text(
                     connectionMessage,
-                    style: const TextStyle(
-                      color: _muted,
+                    style: TextStyle(
+                      color: muted,
                       fontSize: 12,
                       height: 1.5,
                     ),
                   ),
                   const SizedBox(height: 13),
-                  const Text(
+                  Text(
                     'A remote caregiver connection requires a backend connection and is not active yet.',
                     style: TextStyle(
-                      color: _muted,
+                      color: muted,
                       fontSize: 11,
                       height: 1.5,
                     ),
@@ -1327,12 +1356,14 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     height: 42,
                     width: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEAF0FF),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.chat_bubble_outline_rounded,
-                      color: Color(0xFF5278C8),
+                      color: primary,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1340,10 +1371,10 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Recent patient message',
                           style: TextStyle(
-                            color: _primaryDark,
+                            color: dark,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -1351,16 +1382,16 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                         const SizedBox(height: 5),
                         Text(
                           lastMessage,
-                          style: const TextStyle(
-                            color: _muted,
+                          style: TextStyle(
+                            color: muted,
                             fontSize: 12,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Message history will appear here when history storage is connected.',
                           style: TextStyle(
-                            color: _muted,
+                            color: muted,
                             fontSize: 10,
                             height: 1.4,
                           ),
@@ -1379,7 +1410,7 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     height: 43,
                     width: 43,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F6EF),
+                      color: mint,
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: const Icon(
@@ -1388,23 +1419,23 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'No active alert in this session',
                           style: TextStyle(
-                            color: _primaryDark,
+                            color: dark,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Emergency alerts are handled on the patient device.',
                           style: TextStyle(
-                            color: _muted,
+                            color: muted,
                             fontSize: 11,
                           ),
                         ),
@@ -1425,34 +1456,34 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
               child: Column(
                 children: [
                   if (contacts.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(15),
+                    Padding(
+                      padding: const EdgeInsets.all(15),
                       child: Text(
                         'No caregiver contacts have been added.',
-                        style: TextStyle(color: _muted, fontSize: 12),
+                        style: TextStyle(color: muted, fontSize: 12),
                       ),
                     ),
                   for (int i = 0; i < contacts.length; i++) ...[
                     ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: _mint,
-                        child: const Icon(
+                        backgroundColor: mint,
+                        child: Icon(
                           Icons.person_outline,
-                          color: _primary,
+                          color: primary,
                         ),
                       ),
                       title: Text(
                         contacts[i]['name'] ?? 'Caregiver',
-                        style: const TextStyle(
-                          color: _primaryDark,
+                        style: TextStyle(
+                          color: dark,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
                       ),
                       subtitle: Text(
                         contacts[i]['phone'] ?? '',
-                        style: const TextStyle(
-                          color: _muted,
+                        style: TextStyle(
+                          color: muted,
                           fontSize: 11,
                         ),
                       ),
@@ -1470,21 +1501,21 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                   ],
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.person_add_alt_1_rounded,
-                      color: _primary,
+                      color: primary,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Add caregiver',
                       style: TextStyle(
-                        color: _primary,
+                        color: primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.add_circle_outline,
-                      color: _primary,
+                      color: primary,
                     ),
                     onTap: _addContact,
                   ),
@@ -1500,7 +1531,9 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Material(
-                        color: const Color(0xFFF3F8F6),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(13),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(13),
@@ -1517,25 +1550,25 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.message_outlined,
-                                  color: _primary,
+                                  color: primary,
                                   size: 18,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     phrase,
-                                    style: const TextStyle(
-                                      color: _primaryDark,
+                                    style: TextStyle(
+                                      color: dark,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.send_rounded,
-                                  color: _primary,
+                                  color: primary,
                                   size: 17,
                                 ),
                               ],
@@ -1545,16 +1578,16 @@ class _CaregiverModeScreenState extends State<CaregiverModeScreen> {
                       ),
                     ),
                   if (settings.phrases.isEmpty)
-                    const Text(
+                    Text(
                       'Add quick phrases in Settings to see them here.',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: muted, fontSize: 12),
                     ),
                   if (primaryContact == null && settings.phrases.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 7),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 7),
                       child: Text(
                         'Add a caregiver contact to prepare messages.',
-                        style: TextStyle(color: _muted, fontSize: 11),
+                        style: TextStyle(color: muted, fontSize: 11),
                       ),
                     ),
                 ],
@@ -1592,9 +1625,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _sectionCard(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
-        color: _surface,
+        color: _surface(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _border),
+        border: Border.all(color: _border(context)),
       ),
       child: Column(children: children),
     );
@@ -1613,15 +1646,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         height: 39,
         width: 39,
         decoration: BoxDecoration(
-          color: _mint,
+          color: _mint(context),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: _primary, size: 21),
+        child: Icon(icon, color: _primary(context), size: 21),
       ),
       title: Text(
         title,
-        style: const TextStyle(
-          color: _primaryDark,
+        style: TextStyle(
+          color: _primaryDark(context),
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
@@ -1630,16 +1663,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ? null
           : Text(
         subtitle,
-        style: const TextStyle(
-          color: _muted,
+        style: TextStyle(
+          color: _muted(context),
           fontSize: 11,
           height: 1.4,
         ),
       ),
       trailing: trailing ??
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
-            color: _muted,
+            color: _muted(context),
           ),
       onTap: onTap,
     );
@@ -1753,8 +1786,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: _primaryDark,
+                  style: TextStyle(
+                    color: _primaryDark(context),
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -1762,8 +1795,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               Text(
                 value,
-                style: const TextStyle(
-                  color: _primary,
+                style: TextStyle(
+                  color: _primary(context),
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
@@ -1775,7 +1808,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             min: min,
             max: safeMax,
             divisions: divisions,
-            activeColor: _primary,
+            activeColor: _primary(context),
             onChanged: (value) {
               setState(() => onChanged(value));
             },
@@ -1808,15 +1841,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     final backMinimum = (maxSelect + 100).clamp(1000, 4900);
 
+    final primary = _primary(context);
+    final dark = _primaryDark(context);
+    final muted = _muted(context);
+    final mint = _mint(context);
+    final page = Theme.of(context).scaffoldBackgroundColor;
+
     return Scaffold(
-      backgroundColor: C.bg,
+      backgroundColor: page,
       appBar: AppBar(
         title: const Text(
           'Settings',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: C.bg,
-        foregroundColor: C.text,
+        backgroundColor: page,
+        foregroundColor: dark,
         elevation: 0,
       ),
       body: ListView(
@@ -1848,25 +1887,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 height: 39,
                 width: 39,
                 decoration: BoxDecoration(
-                  color: _mint,
+                  color: mint,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.translate_rounded,
-                  color: _primary,
+                  color: primary,
                 ),
               ),
-              title: const Text(
+              title: Text(
                 'App and speech language',
                 style: TextStyle(
-                  color: _primaryDark,
+                  color: dark,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Choose English or Urdu',
-                style: TextStyle(color: _muted, fontSize: 11),
+                style: TextStyle(color: muted, fontSize: 11),
               ),
               trailing: DropdownButton<String>(
                 value: language,
@@ -1892,20 +1931,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 height: 39,
                 width: 39,
                 decoration: BoxDecoration(
-                  color: _mint,
+                  color: mint,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   settings.isDarkMode
                       ? Icons.dark_mode_rounded
                       : Icons.light_mode_rounded,
-                  color: _primary,
+                  color: primary,
                 ),
               ),
-              title: const Text(
+              title: Text(
                 'Dark mode',
                 style: TextStyle(
-                  color: _primaryDark,
+                  color: dark,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1914,9 +1953,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 settings.isDarkMode
                     ? 'Dark appearance is selected'
                     : 'Light appearance is selected',
-                style: const TextStyle(color: _muted, fontSize: 11),
+                style: TextStyle(color: muted, fontSize: 11),
               ),
-              activeThumbColor: _primary,
+              activeThumbColor: primary,
               value: settings.isDarkMode,
               onChanged: _changeAppearance,
             ),
@@ -2017,12 +2056,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.record_voice_over_rounded,
               title: 'Test voice',
               subtitle: 'Listen to a sample message',
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.play_circle_outline_rounded,
-                color: _primary,
+                color: primary,
               ),
               onTap: () async {
-                // Capture the messenger before awaiting the TTS operation.
                 final messenger = ScaffoldMessenger.of(context);
 
                 final sample = settings.language == 'ur-PK'
@@ -2054,22 +2092,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 contentPadding:
                 const EdgeInsets.symmetric(horizontal: 15),
-                leading: const Icon(
+                leading: Icon(
                   Icons.contact_phone_outlined,
-                  color: _primary,
+                  color: primary,
                 ),
                 title: Text(
                   settings.contacts[i]['name'] ?? 'Caregiver',
-                  style: const TextStyle(
-                    color: _primaryDark,
+                  style: TextStyle(
+                    color: dark,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
                   settings.contacts[i]['phone'] ?? '',
-                  style: const TextStyle(
-                    color: _muted,
+                  style: TextStyle(
+                    color: muted,
                     fontSize: 11,
                   ),
                 ),
@@ -2091,9 +2129,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: 'Emergency preferences',
               subtitle:
               'Manage contacts above. Emergency countdown is 5 seconds.',
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.info_outline_rounded,
-                color: _muted,
+                color: muted,
               ),
               onTap: () {
                 showDialog<void>(
@@ -2123,14 +2161,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 contentPadding:
                 const EdgeInsets.symmetric(horizontal: 15),
-                leading: const Icon(
+                leading: Icon(
                   Icons.chat_bubble_outline_rounded,
-                  color: _primary,
+                  color: primary,
                 ),
                 title: Text(
                   settings.phrases[i],
-                  style: const TextStyle(
-                    color: _primaryDark,
+                  style: TextStyle(
+                    color: dark,
                     fontSize: 12,
                   ),
                 ),
@@ -2163,27 +2201,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 height: 39,
                 width: 39,
                 decoration: BoxDecoration(
-                  color: _mint,
+                  color: mint,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.bug_report_outlined,
-                  color: _primary,
+                  color: primary,
                 ),
               ),
-              title: const Text(
+              title: Text(
                 'Debug overlay',
                 style: TextStyle(
-                  color: _primaryDark,
+                  color: dark,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Show eye values and test controls',
-                style: TextStyle(color: _muted, fontSize: 11),
+                style: TextStyle(color: muted, fontSize: 11),
               ),
-              activeThumbColor: _primary,
+              activeThumbColor: primary,
               value: settings.debug,
               onChanged: (value) async {
                 setState(() => settings.debug = value);
@@ -2200,9 +2238,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   context: context,
                   applicationName: 'BlinkVoice',
                   applicationVersion: '1.0.0',
-                  applicationIcon: const Icon(
+                  applicationIcon: Icon(
                     Icons.remove_red_eye_rounded,
-                    color: _primary,
+                    color: primary,
                     size: 36,
                   ),
                   children: const [
@@ -2218,12 +2256,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ]),
           const SizedBox(height: 22),
-          const Center(
+          Center(
             child: Text(
               'BlinkVoice  •  Your voice, through your eyes',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: _muted,
+                color: muted,
                 fontSize: 11,
               ),
             ),
